@@ -51,7 +51,7 @@ import sys
 from pathlib import Path
 
 from nl2mongo.paths import QUESTIONS, result_file  # noqa: E402
-from nl2mongo.evaluation.execute_queries import connect, run_model  # noqa: E402  reuse, don't reimplement
+from nl2mongo.evaluation.execute_queries import connect, load_gold, run_model  # noqa: E402  reuse, don't reimplement
 
 TOP_K_ARG = sys.argv[1] if len(sys.argv) > 1 else None
 BASELINE_FILE_ARG = sys.argv[2] if len(sys.argv) > 2 else None
@@ -99,9 +99,7 @@ def main():
     print(f"[score_rag] sliced baseline: {len(baseline_slice)}/{len(baseline_all)} "
           f"predictions kept (source: {baseline_source.name}) -> {baseline_slice_file}")
 
-    gold_raw = json.loads((QUESTIONS / "gold_results.json").read_text(encoding="utf-8"))
-    gold_results = {str(r["id"]): r for r in gold_raw if r.get("status") == "PASS"}
-    print(f"[score_rag] loaded {len(gold_results)}/{len(gold_raw)} usable gold results")
+    gold_results = load_gold("score_rag")
 
     client = connect()
 

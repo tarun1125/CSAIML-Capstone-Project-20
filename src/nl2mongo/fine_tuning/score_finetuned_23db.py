@@ -21,8 +21,8 @@ import argparse
 import json
 from pathlib import Path
 
-from nl2mongo.paths import QUESTIONS, result_file  # noqa: E402
-from nl2mongo.evaluation.execute_queries import connect, run_model  # noqa: E402  reuse, don't reimplement
+from nl2mongo.paths import result_file  # noqa: E402
+from nl2mongo.evaluation.execute_queries import connect, load_gold, run_model  # noqa: E402  reuse, don't reimplement
 
 
 def main():
@@ -37,12 +37,7 @@ def main():
     normalized = json.loads(normalized_path.read_text(encoding="utf-8"))
     print(f"[score_finetuned_23db] loaded {len(normalized)} predictions from {normalized_path}")
 
-    gold_file = QUESTIONS / "gold_results.json"
-    if not gold_file.exists():
-        raise RuntimeError("data/questions/gold_results.json not found. Run src/nl2mongo/evaluation/execute_gold.py first.")
-    gold_raw = json.loads(gold_file.read_text(encoding="utf-8"))
-    gold_results = {str(r["id"]): r for r in gold_raw if r.get("status") == "PASS"}
-    print(f"[score_finetuned_23db] loaded {len(gold_results)}/{len(gold_raw)} usable gold results")
+    gold_results = load_gold("score_finetuned_23db")
 
     client = connect()
 

@@ -525,24 +525,27 @@ def run_model(client: MongoClient, model_name: str, input_file: Path,
     return results
 
 
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
-
-if __name__ == "__main__":
-
+def load_gold(tag: str) -> dict[str, dict]:
+    """The reference answers that ran without error, keyed by id as a string."""
     gold_file = QUESTIONS / "gold_results.json"
     if not gold_file.exists():
         raise RuntimeError(
             "data/questions/gold_results.json not found. Run src/nl2mongo/evaluation/execute_gold.py "
             "first -- execution_accuracy has nothing to compare against without it."
         )
-
-    with gold_file.open(encoding="utf-8") as f:
-        gold_raw = json.load(f)
+    gold_raw = json.loads(gold_file.read_text(encoding="utf-8"))
     gold_results = {str(r["id"]): r for r in gold_raw if r.get("status") == "PASS"}
-    print(f"[main] loaded {len(gold_results)}/{len(gold_raw)} usable gold results "
-          f"from {gold_file}")
+    print(f"[{tag}] loaded {len(gold_results)}/{len(gold_raw)} usable gold results")
+    return gold_results
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+
+    gold_results = load_gold("main")
 
     client = connect()
 

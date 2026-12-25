@@ -21,9 +21,9 @@ import json
 import subprocess
 import sys
 
-from nl2mongo.paths import QUESTIONS, result_file  # noqa: E402
+from nl2mongo.paths import result_file  # noqa: E402
 
-from nl2mongo.evaluation.execute_queries import connect, run_model  # noqa: E402  reuse, don't reimplement
+from nl2mongo.evaluation.execute_queries import connect, load_gold, run_model  # noqa: E402  reuse, don't reimplement
 
 
 # label -> raw generations file. The K=10 bi-encoder arm is deliberately absent:
@@ -60,9 +60,7 @@ def main():
     if unknown:
         raise SystemExit(f"unknown arm(s) {unknown}; known: {list(ARMS)}")
 
-    gold_raw = json.loads((QUESTIONS / "gold_results.json").read_text(encoding="utf-8"))
-    gold_results = {str(r["id"]): r for r in gold_raw if r.get("status") == "PASS"}
-    print(f"[score_rerank_arms] {len(gold_results)}/{len(gold_raw)} usable gold results")
+    gold_results = load_gold("score_rerank_arms")
 
     client = connect()
     summary = {}
