@@ -50,7 +50,7 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 | 6 | A caller avoids the rate limit | API key; one allowed IP when deployed | The limiter trusts an address header that a caller may be able to set (`apps/service/app.py:79-82`), and is marked a placeholder (`:42-48`) |
 | 7 | Error text reveals internals | Cut to 300 characters | Database errors go back to the caller (`apps/service/pipeline.py:147-148`) |
 | 8 | Questions end up in logs | The service stores a fingerprint only | The demo logs up to 80 characters of each question (`apps/demo/live_inference.py:157`) |
-| 9 | Data is wiped by a command | — | `atlas_verify_and_load.py --load --force` empties each collection before reloading it (`:76-82`) |
+| 9 | Data is wiped by a command | — | `atlas_verify_and_load.py --load --force` empties each collection before reloading it (`:61-67`) |
 | 10 | Results are overwritten by accident | Git history, and a check that fails if a frozen file changes (`scripts/frozen.sha256`) | Several scripts write to committed files by default (`CLAUDE.md`) |
 | 11 | A changed package breaks or attacks the setup | The service pins its versions (`apps/service/requirements.txt`). The checks also verify each package's hash (`requirements-verify.txt`) | `requirements.txt` mostly does not |
 

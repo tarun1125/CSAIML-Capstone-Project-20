@@ -8,24 +8,9 @@ from pymongo import MongoClient  # still used as a type hint below (verify, load
 from nl2mongo.paths import ROOT  # noqa: E402
 from nl2mongo.rag.schema_cards import COLLECTIONS  # noqa: E402  single source of truth -- see src/nl2mongo/rag/schema_cards.py
 
-# 2026-08-28: load_env_file/mask_uri/connect used to be defined here AND,
-# separately and divergently, in src/nl2mongo/evaluation/execute_queries.py -- a real DRY
-# gap flagged by this project's own code-smell audit. Both now import the
-# single shared implementation from atlas_env.py; this file keeps its own
-# `log.info`-style connect wrapper (rather than atlas_env.connect's default
-# print) since the rest of this script already uses `logging` throughout.
-from nl2mongo.atlas_env import connect as _shared_connect  # noqa: E402  reuse, don't reimplement
+from nl2mongo.atlas_env import connect  # noqa: E402  reuse, don't reimplement
 
 log = logging.getLogger("atlas_verify_and_load")
-
-
-def connect():
-    # atlas_env.connect() already prints "Connecting to <masked URI>" /
-    # "Pinged Atlas, connection OK" (verbose=True default) -- just add the
-    # one line this script's own log stream cares about on top of that.
-    client = _shared_connect()
-    log.info("Connected OK")
-    return client
 
 
 def verify(client: MongoClient) -> dict[str, list[str]]:
