@@ -1,13 +1,13 @@
 # Ranking metrics and the A1 parity check for ONE retriever
 # (docs/AZURE-PLAN.md, Phase 3, Gates 1 and 2). No generation, no Atlas.
 #
-#   python rag/eval_retriever.py --retriever faiss          # positive control
-#   python rag/eval_retriever.py --retriever azure-vector   # A1: Gate 1 + Gate 2
-#   python rag/eval_retriever.py --retriever azure-hybrid   # A2: Gate 2
+#   python -m nl2mongo.rag.eval_retriever --retriever faiss          # positive control
+#   python -m nl2mongo.rag.eval_retriever --retriever azure-vector   # A1: Gate 1 + Gate 2
+#   python -m nl2mongo.rag.eval_retriever --retriever azure-hybrid   # A2: Gate 2
 #
 # Writes results/retrieval_eval_<retriever>.json (+ manifest).
 #
-# WHY NOT rag/eval_retrieval.py --retriever: that script IS the reranking
+# WHY NOT src/nl2mongo/rag/eval_retrieval.py --retriever: that script IS the reranking
 # experiment. Its cross-encoder cache is keyed on FAISS's top-50 candidates, and
 # its sanity check is pinned to the FAISS run's recorded vote accuracy, so an
 # Azure candidate list would miss the cache and fail the check. This script
@@ -16,7 +16,7 @@
 #
 # THE FAISS RUN IS NOT OPTIONAL. Before believing anything this script says
 # about Azure, run it with --retriever faiss: it must reproduce the bi_encoder
-# row of results/retrieval_eval.json EXACTLY (it refuses to write otherwise).
+# row of results/comparisons/retrieval/retrieval_eval.json EXACTLY (it refuses to write otherwise).
 # A harness that cannot reproduce a known result cannot measure a new one --
 # the same job A1 does one level up.
 #
@@ -35,7 +35,7 @@ import logging
 import sys
 
 # IMPORT ORDER IS LOAD-BEARING -- torch (via rerank/embed_utils) BEFORE faiss.
-# See rag/build_prompts.py. faiss itself only loads inside FaissRetriever.
+# See src/nl2mongo/rag/build_prompts.py. faiss itself only loads inside FaissRetriever.
 from nl2mongo.rag.rerank import DEFAULT_TOP_N, build_candidates  # noqa: E402
 
 from nl2mongo.rag.build_prompts import majority_vote_database  # noqa: E402
@@ -129,7 +129,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retriever", required=True, choices=RETRIEVERS)
     parser.add_argument("--top-n", type=int, default=DEFAULT_TOP_N,
-                        help="candidate depth; 50 matches results/retrieval_eval.json")
+                        help="candidate depth; 50 matches results/comparisons/retrieval/retrieval_eval.json")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 

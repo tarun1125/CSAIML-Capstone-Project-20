@@ -1,16 +1,16 @@
 # RAG generation through Azure OpenAI -- arm G1 of docs/AZURE-PLAN.md, Phase 4.
 #
 # The generator changes; NOTHING else does. Same prompts file (A0's
-# rag/data/rag_prompts.json by default), same system/user split as
-# rag/generate_rag_mlx.py, same clean() post-processing, same scoring path
-# afterwards (rag/score_rerank_arms.py). Retrieval is held fixed, so G1 vs A0
+# results/current/rag_vote/rag_prompts.json by default), same system/user split as
+# src/nl2mongo/rag/generate_rag_mlx.py, same clean() post-processing, same scoring path
+# afterwards (src/nl2mongo/rag/score_rerank_arms.py). Retrieval is held fixed, so G1 vs A0
 # answers exactly one question: what does a larger hosted model buy here?
 #
-#   python rag/generate_rag_aoai.py --output rag/data/aoai_gpt4o_k10_results.json
-#   python rag/generate_rag_aoai.py --limit 50 --output rag/data/aoai_gpt4o_k10_det_a.json   # determinism
+#   python -m nl2mongo.rag.generate_rag_aoai --output results/current/gpt4o_vote/aoai_gpt4o_k10_results.json
+#   python -m nl2mongo.rag.generate_rag_aoai --limit 50 --output results/current/gpt4o_vote/aoai_gpt4o_k10_det_a.json   # determinism
 #
 # Reads AZURE_OPENAI_ENDPOINT / AZURE_OPENAI_DEPLOYMENT (+ AZURE_OPENAI_API_KEY, or
-# Entra ID when absent) via rag/aoai_client.py -- the same call the service makes. Uses Azure's v1 endpoint
+# Entra ID when absent) via src/nl2mongo/rag/aoai_client.py -- the same call the service makes. Uses Azure's v1 endpoint
 # (<endpoint>/openai/v1/), which takes no api-version string.
 #
 # DECODING: temperature 0 and a fixed seed. A hosted model at temperature 0 is
@@ -150,8 +150,8 @@ def main():
         top_k=prompt_manifest.get("top_k"), include_fk=prompt_manifest.get("include_fk"),
     )
     log.info("manifest -> %s", manifest)
-    log.info("Next: add '<label>': '%s' to ARMS in rag/score_rerank_arms.py, then: "
-             "python rag/score_rerank_arms.py <label>", output_path.name)
+    log.info("Next: add '<label>': '%s' to ARMS in src/nl2mongo/rag/score_rerank_arms.py, then: "
+             "python -m nl2mongo.rag.score_rerank_arms <label>", output_path.name)
 
 
 if __name__ == "__main__":

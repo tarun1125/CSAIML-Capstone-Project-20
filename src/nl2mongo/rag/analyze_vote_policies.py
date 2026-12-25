@@ -18,7 +18,7 @@
 # the recorded retrieval without re-embedding anything or touching Atlas.
 # No GPU, no model download, no network.
 #
-# WHAT IT FOUND (2026-09-22, rag/data/rag_prompts.json, TOP_K=10, n=304)
+# WHAT IT FOUND (2026-09-22, results/current/rag_vote/rag_prompts.json, TOP_K=10, n=304)
 # ---------------------------------------------------------------------
 #   current (rank-1 wins outright)  258/304 = 0.8487
 #   restricted-to-tied-set          255/304 = 0.8388
@@ -74,8 +74,8 @@
 # silently make the change.
 #
 # Usage:
-#   python rag/analyze_vote_policies.py                       # default K=10 run
-#   python rag/analyze_vote_policies.py rag_prompts_k5.json   # any recorded run
+#   python -m nl2mongo.rag.analyze_vote_policies                       # default K=10 run
+#   python -m nl2mongo.rag.analyze_vote_policies rag_prompts_k5.json   # any recorded run
 
 import json
 import logging

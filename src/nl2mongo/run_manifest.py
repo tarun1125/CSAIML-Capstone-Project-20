@@ -1,7 +1,7 @@
 # Run provenance for every generated results file.
 #
 # WHY: none of this repo's result JSONs recorded what produced them.
-# rag/data/qwen_rag_mlx_results.json does not say which model generated it,
+# results/old/rag_stale_prompts/qwen_rag_mlx_results.json does not say which model generated it,
 # which TOP_K built its prompts, whether FK annotations were on, what
 # max_tokens was, or which commit was checked out. That was survivable while
 # one person held it all in their head; it stops being survivable the moment
@@ -9,8 +9,8 @@
 # attributed to a cause if the artifact does not record what the cause was.
 #
 # WHY A SIBLING FILE, NOT A `_manifest` KEY: every results file in this repo
-# is a JSON *list*, and every consumer -- normalize.py, rag/score_rag.py,
-# evaluation/execute_queries.py, visualize_cross_arm_304.py, apps/demo/ --
+# is a JSON *list*, and every consumer -- normalize.py, src/nl2mongo/rag/score_rag.py,
+# src/nl2mongo/evaluation/execute_queries.py, visualize_cross_arm_304.py, apps/demo/ --
 # does `json.load(f)` and immediately iterates it. Turning the top level into
 # a dict to hold a `_manifest` key would break all of them at once. So the
 # manifest is written next to the results as `<name>.manifest.json`:
@@ -26,7 +26,7 @@
 # Reading one back:
 #
 #     from run_manifest import manifest_path
-#     json.loads(manifest_path("rag/data/qwen_rag_mlx_results.json").read_text())
+#     json.loads(manifest_path("results/old/rag_stale_prompts/qwen_rag_mlx_results.json").read_text())
 
 import hashlib
 import json
@@ -46,7 +46,7 @@ MANIFEST_SCHEMA_VERSION = 1
 
 
 def manifest_path(results_path) -> Path:
-    """`rag/data/x.json` -> `rag/data/x.manifest.json`. Also correct for a
+    """`results/new/x.json` -> `results/new/x.manifest.json`. Also correct for a
     results path with no .json suffix."""
     p = Path(results_path)
     stem = p.name[: -len(p.suffix)] if p.suffix else p.name
@@ -151,7 +151,7 @@ def write_manifest(results_path, script=None, **fields) -> Path:
 
 
 if __name__ == "__main__":
-    # `python run_manifest.py <results.json>` prints what a manifest for that
+    # `python -m nl2mongo.run_manifest <results.json>` prints what a manifest for that
     # file would contain, without writing anything -- handy for eyeballing the
     # git/env capture before wiring the call into a 40-minute generation run.
     target = sys.argv[1] if len(sys.argv) > 1 else None

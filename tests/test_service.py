@@ -1,9 +1,9 @@
 # Tests for the served pipeline (service/) and the shared Azure OpenAI call
-# (rag/aoai_client.py). No network, no model, no Atlas: every external piece
+# (src/nl2mongo/rag/aoai_client.py). No network, no model, no Atlas: every external piece
 # is a fake.
 #
 # The one that matters most is test_served_prompt_is_the_benchmark_prompt: fed
-# the exemplars recorded in rag/data/rag_prompts_rank1_k10.json, the service
+# the exemplars recorded in results/current/rag_closest/rag_prompts_rank1_k10.json, the service
 # must build a byte-identical system prompt. That is the "import, don't copy"
 # rule of docs/AZURE-PLAN.md, checked rather than asserted.
 #

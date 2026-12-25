@@ -14,17 +14,17 @@
 #
 # Output feeds the SAME two scripts the baseline/RAG arms already use,
 # unmodified:
-#   python normalize.py data/finetuned_results.json data/finetuned_normalized.json
-#   python evaluation/execute_queries.py   (after adding the "Fine-tuned" row
+#   python -m nl2mongo.normalize results/old/first_61_questions/finetuned_results.json results/old/first_61_questions/finetuned_normalized.json
+#   python -m nl2mongo.evaluation.execute_queries   (after adding the "Fine-tuned" row
 #                                            to its RUNS list -- see that file)
 #
 # Usage:
-#   python fine_tuning/generate_predictions.py
-#   python fine_tuning/generate_predictions.py --adapter-path fine_tuning/adapters_smoketest
+#   python -m nl2mongo.fine_tuning.generate_predictions
+#   python -m nl2mongo.fine_tuning.generate_predictions --adapter-path fine_tuning/adapters_smoketest
 #
 # This script never eval()s anything itself -- it only generates and
 # string-cleans text. The actual safety gate (AST allowlist before eval) is
-# evaluation/execute_queries.py's job, same as it already is for the other
+# src/nl2mongo/evaluation/execute_queries.py's job, same as it already is for the other
 # two arms; duplicating that check here would just be a second place for it
 # to drift out of sync.
 
@@ -57,7 +57,7 @@ def main():
     )
     parser.add_argument(
         "--output", default=str(result_file("finetuned_results.json")),
-        help="Where to write results, in the same shape as data/qwen2.5-coder_results.json",
+        help="Where to write results, in the same shape as results/old/claude_vs_qwen_305_questions/qwen2.5-coder_results.json",
     )
     args = parser.parse_args()
 
@@ -105,7 +105,7 @@ def main():
     out_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
     log.info("Saved -> %s", out_path)
     log.info(
-        "Next: python normalize.py %s %s",
+        "Next: python -m nl2mongo.normalize %s %s",
         out_path.relative_to(REPO_ROOT) if out_path.is_relative_to(REPO_ROOT) else out_path,
         (out_path.parent / (out_path.stem.replace("_results", "_normalized") + ".json")).relative_to(REPO_ROOT),
     )

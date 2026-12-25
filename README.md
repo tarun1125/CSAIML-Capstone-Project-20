@@ -12,6 +12,43 @@ every generated query and comparing results to gold output — never by string m
 MLX-LM, run locally on Apple Silicon. This replaced an earlier Colab/HF-`transformers`
 (fp16 GPU) path for baseline and RAG.
 
+## Where things live
+
+| Folder | What it holds |
+|---|---|
+| [`results/`](results/README.md) | Every result, sorted into **`current/`**, `comparisons/` and `old/` |
+| [`data/`](data/README.md) | The questions, right answers, examples and training data |
+| `src/nl2mongo/` | The code: `rag/`, `fine_tuning/`, `evaluation/`, `database/` |
+| `apps/` | The demo (`demo/`) and the API service (`service/`) |
+| `analysis/` | Scripts that draw the charts |
+| `fine_tuning/` | Training settings and logs; the trained weights go here but are not in git |
+| `docs/` | Design, security, findings and `reviews/` |
+| `scripts/`, `tests/` | The checks |
+| `infra/` | Azure deployment |
+| `archive/` | Old notebooks, not kept working |
+
+Which file holds which published number: [`CANONICAL_ARTIFACTS.md`](CANONICAL_ARTIFACTS.md).
+
+## Commands
+
+Set up once, with Python 3.12 (Mac or Linux):
+
+```bash
+python3.12 -m venv .venv-verify
+.venv-verify/bin/pip install --require-hashes --only-binary :all: -r requirements-verify.txt
+source .venv-verify/bin/activate
+export PYTHONPATH=src
+```
+
+| Command | What it does | Works with |
+|---|---|---|
+| `python scripts/verify.py` | Runs every check and recomputes the published scores | Nothing private |
+| `streamlit run apps/demo/app.py` | Opens the demo | Nothing private for the four saved-example tabs. The live tab needs an Apple Silicon Mac and the model; its database option needs **private access** |
+| `python -m nl2mongo.evaluation.audit_false_positives --csv audit.csv` | Lists wrongly accepted answers | Nothing private. Without `--csv` it rewrites the published file |
+| `uvicorn --app-dir apps service.app:app` | Starts the API service | **Private access:** Azure OpenAI, Azure Search and MongoDB Atlas. The Azure side has been deleted |
+| `python apps/service/smoke.py smoke --n 50` | Tests the hosted service | **Private access**, and the service has been deleted |
+| Commands under [Reproducing a full run](#reproducing-a-full-run) | Generate and score new answers | An Apple Silicon Mac; scoring needs **private access** to Atlas |
+
 ## Project workflow
 
 ```mermaid
@@ -19,31 +56,31 @@ graph TD
     Spider[Spider dataset -- 23 SQLite/CSV DBs] --> Convert[sqlite_to_mongo.py / dump_atlas_to_local.py]
     Convert --> Atlas[(MongoDB Atlas\n23 databases)]
 
-    Ref[data/reference_queries.json\n1,517 hand-verified NL to PyMongo pairs] --> Split[rag/build_split*.py\nadditive stratified split]
-    Split --> Pool[1,213-case few-shot pool] --> Index[rag/build_retrieval_index.py\nMiniLM + FAISS]
+    Ref[data/questions/reference_queries.json\n1,517 hand-verified NL to PyMongo pairs] --> Split[rag/build_split*.py\nadditive stratified split]
+    Split --> Pool[1,213-case few-shot pool] --> Index[src/nl2mongo/rag/build_retrieval_index.py\nMiniLM + FAISS]
     Split --> Test[304-case held-out test]
 
     Test --> BaseGen[generate_baseline_mlx.py\nfull-schema prompt, MLX-LM]
-    BaseGen --> Score1[evaluation/execute_queries.py]
+    BaseGen --> Score1[src/nl2mongo/evaluation/execute_queries.py]
 
-    Index --> Prompts[rag/build_prompts.py K=10\ntop-K retrieval + predicted-db schema + FK annotations]
+    Index --> Prompts[src/nl2mongo/rag/build_prompts.py K=10\ntop-K retrieval + predicted-db schema + FK annotations]
     Test --> Prompts
-    Prompts --> RagGen[rag/generate_rag_mlx.py\nMLX-LM]
-    RagGen --> Score2[rag/score_rag.py]
+    Prompts --> RagGen[src/nl2mongo/rag/generate_rag_mlx.py\nMLX-LM]
+    RagGen --> Score2[src/nl2mongo/rag/score_rag.py]
 
-    Pool --> FTData[fine_tuning/prepare_data_23db.py\ncollision-aware 6-batch schema split]
+    Pool --> FTData[src/nl2mongo/fine_tuning/prepare_data_23db.py\ncollision-aware 6-batch schema split]
     FTData --> Train[mlx_lm.lora\nLoRA rank 16, 1000 iters -- epoch-parity fix]
     Train --> Adapter[fine_tuning/adapters_23db_1000iter/]
-    Adapter --> FTGen[fine_tuning/generate_predictions_23db.py]
+    Adapter --> FTGen[src/nl2mongo/fine_tuning/generate_predictions_23db.py]
     Test --> FTGen
-    FTGen --> Score3[evaluation/execute_queries.py]
+    FTGen --> Score3[src/nl2mongo/evaluation/execute_queries.py]
 
     Score1 --> Atlas
     Score2 --> Atlas
     Score3 --> Atlas
 
-    Atlas --> Results[outputs/ + rag/outputs/ + fine_tuning/outputs/]
-    Results --> Demo[demo_ui/app.py\nStreamlit defense demo]
+    Atlas --> Results[results/]
+    Results --> Demo[apps/demo/app.py\nStreamlit defense demo]
 ```
 
 ## Databases
@@ -64,12 +101,12 @@ were expanded with 7 more in round 2 and 10 more in round 3:
 | college_3 | 8 | network_1 | 3 | | |
 | concert_singer | 4 | | | | |
 
-`data/reference_queries.json` holds **1,517** hand-verified natural-language question →
+`data/questions/reference_queries.json` holds **1,517** hand-verified natural-language question →
 PyMongo query pairs across these 23 databases (305 → 735 → 1,517 across three expansion
 rounds), each tagged with a gold collection set and, a complexity level
 (easy/medium/hard). Split additively (not reshuffled) into
-a **1,213-case few-shot pool** (`rag/data/rag_fewshot_pool.json`) and a **304-case
-held-out test set** (`rag/data/rag_test.json`), with zero id or question-text overlap
+a **1,213-case few-shot pool** (`data/questions/rag_fewshot_pool.json`) and a **304-case
+held-out test set** (`data/questions/rag_test.json`), with zero id or question-text overlap
 between them, verified independently of every prior round's split.
 
 ## Why the serving stack matters
@@ -88,8 +125,8 @@ original, unchanged 61-case matched slice rose from 24.6% to **50.8%** — more 
 double, on identical questions, identical gold, identical scoring code, with only the
 serving stack changed. That reversed this project's earlier reported conclusion
 ("LoRA fine-tuning beats RAG at every K tested") — RAG is the stronger arm once every
-arm sits on the same stack. `generate_baseline_mlx.py`, `rag/generate_rag_mlx.py`, and
-`fine_tuning/generate_predictions_23db.py` are the current, unified generation scripts;
+arm sits on the same stack. `generate_baseline_mlx.py`, `src/nl2mongo/rag/generate_rag_mlx.py`, and
+`src/nl2mongo/fine_tuning/generate_predictions_23db.py` are the current, unified generation scripts;
 the Colab-based baseline/RAG scripts remain in the repo for the historical 305-case
 Stage 1 result only (see below).
 
@@ -122,7 +159,7 @@ its own methodology bug (below) was fixed.
 | Unknown&nbsp;\* | 79 | 3.8% | 50.6% | 29.1% |
 
 <sub>\* 79 cases, all from the newest expansion round, have no `complexity` value in
-`data/reference_queries.json` — a genuine data-quality gap, surfaced as its own bucket
+`data/questions/reference_queries.json` — a genuine data-quality gap, surfaced as its own bucket
 rather than dropped or force-fit into another one.</sub>
 
 ### RAG vs. fine-tuned: different cases, not just different rates
@@ -173,13 +210,13 @@ Optimising the metric made it a worse proxy for the thing that matters.
 before the experiment began, so there was nothing for a reranker to win. Full write-up in
 [`docs/FINDING-reranking.md`](docs/FINDING-reranking.md); spec in
 [`docs/EXPERIMENT-reranking.md`](docs/EXPERIMENT-reranking.md); numbers in
-`results/retrieval_eval.json`.
+`results/comparisons/retrieval/retrieval_eval.json`.
 
 ### Dropping the majority vote does what reranking couldn't
 
 The retrieval headroom was never in exemplar ranking — it was in **database prediction**.
 Replacing the majority vote over the top-10 neighbours' databases with the single nearest
-neighbour (`python rag/build_prompts.py 10 --db-policy rank1`):
+neighbour (`python -m nl2mongo.rag.build_prompts 10 --db-policy rank1`):
 
 | | database prediction | execution accuracy |
 |---|---|---|
@@ -203,14 +240,14 @@ Two things fell out of running it:
   reading any paired result here. *Generation* is fully deterministic — 277/277 identical
   prompts gave identical output.
 - **The missing FK case-level file is regenerated.**
-  `rag/data/qwen_rag_fk_k10_execution_results.json` (143/304), which
+  `results/current/rag_vote/qwen_rag_fk_k10_execution_results.json` (143/304), which
   [`CANONICAL_ARTIFACTS.md`](CANONICAL_ARTIFACTS.md) notes would close its documented
   1-case gap.
 
 **Similarity-weighted voting — the obvious middle path — does not exist.** The hypothesis
 was that the vote contributes noise-averaging that rank-1 throws away, and that weighting
 each neighbour by similarity would keep it while fixing the pool-frequency degeneracy.
-`rag/analyze_vote_weighting.py` replays the whole family offline in about a second, using
+`src/nl2mongo/rag/analyze_vote_weighting.py` replays the whole family offline in about a second, using
 `score(db) = Σ exp(s_i/τ)` — which *is* the count vote as τ→∞ and *is* rank-1 as τ→0:
 
 | weighting | correct | accuracy |
@@ -232,7 +269,7 @@ dominated by its maximum is just rank-1 with extra steps.
 
 **The vote's tie-break was investigated and kept.** `majority_vote_database()` breaks a tie
 by returning the rank-1 neighbour *outright*, without checking it is one of the tied databases:
-on `[A, B, B, C, C]` it returns `A`. `rag/analyze_vote_policies.py` replays every aggregation
+on `[A, B, B, C, C]` it returns `A`. `src/nl2mongo/rag/analyze_vote_policies.py` replays every aggregation
 policy over the recorded retrieval, offline. Restricting the tie-break to the tied set changes
 exactly 3 of 304 cases (258 → 255), and a paired exact test on 3 discordant pairs bottoms out at
 p = 0.25, the smallest p reachable at n = 3. Changing it would be fitting noise, so the behaviour
@@ -252,12 +289,12 @@ from — and which same-named sibling is superseded — is now recorded in
 
 ### 1. Is the gold data right? SQL ↔ PyMongo cross-check
 
-[`evaluation/crosscheck_sql_gold.py`](evaluation/crosscheck_sql_gold.py) checks
+[`src/nl2mongo/evaluation/crosscheck_sql_gold.py`](src/nl2mongo/evaluation/crosscheck_sql_gold.py) checks
 the hand-written PyMongo gold against **Spider's own gold SQL**, executed on
 Spider's original SQLite databases. All 23 databases are present in the Spider
 distribution, and all **1,396** Spider-derived cases match a Spider example on
 `(db_id, question text)` exactly, so the SQL is fully recoverable. The Mongo side
-is read from the already-executed `data/gold_results.json`; only the SQL side is
+is read from the already-executed `data/questions/gold_results.json`; only the SQL side is
 run, locally.
 
 **1,409 cases execute on both sides; 1,264 (89.7%) agree** — 87.2% on the
@@ -267,7 +304,7 @@ set-difference shapes, and Mongo carrying an extra computed column the SQL
 doesn't project, so what remains is semantic rather than cosmetic.
 
 The 145 disagreements are auto-classified into causes in
-`outputs/sql_crosscheck.csv`, and most are **not** gold defects:
+`results/current/checks/sql_crosscheck.csv`, and most are **not** gold defects:
 
 | Likely cause | n | What it means |
 | --- | ---: | --- |
@@ -292,7 +329,7 @@ Gold health separately: **0** of 1,517 gold queries fail to execute and only
 
 ### 2. Is the *scorer* right? False-positive audit
 
-[`evaluation/audit_false_positives.py`](evaluation/audit_false_positives.py)
+[`src/nl2mongo/evaluation/audit_false_positives.py`](src/nl2mongo/evaluation/audit_false_positives.py)
 asks the complementary question: how often does a **semantically wrong** query
 score correct because its *result* happened to match? `results_match()` compares
 result sets, and four properties of that let a wrong query through — empty
@@ -334,12 +371,12 @@ pipelines with wrong predicates — exactly the failure mode result-comparison
 cannot see. Correcting both directions widens the RAG-vs-fine-tuned gap from
 12.8 to ~15.4 points.
 
-Both audits write CSVs (`outputs/false_positive_audit.csv`,
-`outputs/sql_crosscheck.csv`) and neither modifies any published number.
+Both audits write CSVs (`results/current/checks/false_positive_audit.csv`,
+`results/current/checks/sql_crosscheck.csv`) and neither modifies any published number.
 
 ```bash
-python evaluation/audit_false_positives.py
-python evaluation/crosscheck_sql_gold.py --spider-root ../spider_data
+python -m nl2mongo.evaluation.audit_false_positives
+python -m nl2mongo.evaluation.crosscheck_sql_gold --spider-root ../spider_data
 ```
 
 ## Secondary metrics: CodeBLEU and BERTScore
@@ -365,8 +402,8 @@ constant, uninformative amount rather than measure anything real.
 despite a 12.8-percentage-point gap in execution accuracy (46.7% vs. 33.9%)** — on this
 secondary metric the two arms look nearly indistinguishable, while on the metric this
 project treats as authoritative they are clearly separated. See
-`outputs/figures/codebleu_vs_execution_accuracy_304.png` and
-`outputs/codebleu_scores_304.csv`. This is not a contradiction: CodeBLEU rewards
+`results/current/figures/codebleu_vs_execution_accuracy_304.png` and
+`results/current/checks/codebleu_scores_304.csv`. This is not a contradiction: CodeBLEU rewards
 surface-level lexical/syntactic similarity to a single reference query, while execution
 accuracy asks whether the generated query actually returns the correct result — a query
 can borrow much of the reference's shape while filtering on the wrong condition, and a
@@ -378,7 +415,7 @@ available for this update sit behind a network restriction that blocks the Huggi
 Hub download BERTScore's underlying `roberta-large` model requires — confirmed directly
 in both environments (`OSError` resolving the model config; `httpx.ProxyError: 403
 Forbidden`), not assumed. A complete, ready-to-run script,
-[`compute_bertscore_304.py`](compute_bertscore_304.py) — mirroring this project's
+[`compute_bertscore_304.py`](analysis/compute_bertscore_304.py) — mirroring this project's
 established BERTScore methodology exactly (`lang="en"`, `rescale_with_baseline=True`) —
 is included in this repository; running it needs only an environment with unrestricted
 Hugging Face Hub access. Both metrics were previously measured once, early in the
@@ -410,7 +447,7 @@ near-identical `college_1`/`college_2`/`college_3` databases (same schema, three
 different field-naming conventions) in one training batch — the model learned to answer
 `college_3` questions using `college_1`'s or `college_2`'s field names. Fixed with a
 collision-aware greedy batching algorithm driven by an explicit `COLLISION_GROUPS` list
-in `fine_tuning/prepare_data_23db.py` (also covering `chinook_1`/`store_1`,
+in `src/nl2mongo/fine_tuning/prepare_data_23db.py` (also covering `chinook_1`/`store_1`,
 `flight_2`/`flight_4`, `store_1`/`sakila_1`); `college_3` recovered from 0% correct to
 positive double digits once separated from its naming-convention siblings.
 
@@ -425,7 +462,7 @@ Metal memory ~15.4GB.
 
 - **Retrieval**: dense semantic search only (`all-MiniLM-L6-v2` embeddings, FAISS
   `IndexFlatIP`) against the 1,213-example few-shot pool.
-- **K=10** (`python rag/build_prompts.py 10`), the setting used for the canonical
+- **K=10** (`python -m nl2mongo.rag.build_prompts 10`), the setting used for the canonical
   304-case result; a K=3/5/10 sweep on the earlier, smaller matched-61 slice showed
   accuracy rising monotonically with K.
 - **Database prediction**: majority vote across the top-K retrieved neighbors' source
@@ -434,30 +471,30 @@ Metal memory ~15.4GB.
   23-way retrieval problem). The vote's tie-break deliberately lets the rank-1 neighbor
   win outright; measured against the alternatives, the vote is itself the weakest link
   here — see *The majority vote is the weakest part of RAG retrieval* above, and
-  `rag/analyze_vote_policies.py`.
+  `src/nl2mongo/rag/analyze_vote_policies.py`.
 - **Schema scope**: once a database is predicted, its entire schema (every collection)
   is included in the prompt, with FK-relationship annotations included by default
   (A/B tested against omitting them — see above, a null result either way).
-- **Serving**: generation runs via `rag/generate_rag_mlx.py` against MLX-LM directly,
-  using each case's own retrieved schema/few-shot prompt from `rag/data/rag_prompts.json`.
+- **Serving**: generation runs via `src/nl2mongo/rag/generate_rag_mlx.py` against MLX-LM directly,
+  using each case's own retrieved schema/few-shot prompt from `results/current/rag_vote/rag_prompts.json`.
 
 ## Demo UI
 
-`demo_ui/app.py` is a Streamlit app built for live capstone-defense presentation:
+`apps/demo/app.py` is a Streamlit app built for live capstone-defense presentation:
 Baseline / RAG / Fine-Tuned / Compare-All-3 tabs replay 5 curated, source-verified
 example cases (zero model loading, cannot fail or hang) pulled directly from this
 project's own execution-result JSON files and re-verified against the current
 epoch-parity-fixed (1000-iteration) fine-tuned adapter. A fifth, experimental
 Live Inference tab actually loads Qwen2.5-Coder-1.5B via MLX and generates a fresh
 answer for any typed question, reusing the repo's own prompt-building and generation
-code (`rag/build_prompts.py`, `generate_baseline_mlx.py`, `evaluation/execute_queries.py`)
-rather than a separate implementation. See `demo_ui/README.md` for setup and the
+code (`src/nl2mongo/rag/build_prompts.py`, `generate_baseline_mlx.py`, `src/nl2mongo/evaluation/execute_queries.py`)
+rather than a separate implementation. See `apps/demo/README.md` for setup and the
 curated-vs-live tradeoffs.
 
 ```bash
 source .venv/bin/activate
 pip install streamlit    # already in requirements.txt
-streamlit run demo_ui/app.py
+streamlit run apps/demo/app.py
 ```
 
 ## Deployment on Azure
@@ -502,9 +539,9 @@ graph LR
 It serves the best measured configuration, **gpt-4o + vector retrieval + rank-1**. Azure vector search
 reproduced FAISS's top-10 on 298/304 cases; the 6 exceptions are one pair of duplicate questions tied on
 cosine. Every step imports the benchmark's own code. `tests/test_service.py` checks that the served
-system prompt is **byte-identical** to `rag/data/rag_prompts_rank1_k10.json`.
+system prompt is **byte-identical** to `results/current/rag_closest/rag_prompts_rank1_k10.json`.
 
-**Measured on the live endpoint** (`results/azure_smoke.json`, `azure_cold_start.json`,
+**Measured on the live endpoint** (`results/current/hosted_service/azure_smoke.json`, `azure_cold_start.json`,
 `azure_appinsights_latency.csv`):
 
 | | |
@@ -536,7 +573,7 @@ gpt-4o is about 96% of a warm request. App Insights' own spans match the app's s
 ```bash
 ./infra/deploy.sh          # create/update everything (names from the gitignored azure.env)
 ./infra/resume.sh          # start of a session: re-open ingress to MYIP, health-check
-python service/smoke.py smoke --n 50     # live-endpoint benchmark
+python apps/service/smoke.py smoke --n 50     # live-endpoint benchmark
 ./infra/pause.sh           # end of a session: close ingress, list billable resources
 az group delete -n rg-capstone-rag --yes # teardown: everything lives in one resource group
 ```
@@ -548,7 +585,7 @@ and Atlas settings from `azure.env` / `atlas-credentials.env`.
 
 `visualize_cross_arm_304.py` reproduces the earlier 61-case cross-arm notebook's figure
 set against the full, current 304-case, MLX-unified results, written to
-`outputs/figures/` (all `_304`-suffixed): `baseline_outcome_breakdown_304.png`,
+`results/current/figures/` (all `_304`-suffixed): `baseline_outcome_breakdown_304.png`,
 `rag_outcome_breakdown_304.png`, `finetuned_outcome_breakdown_304.png`,
 `all_arms_outcome_composition_304.png`, `accuracy_by_complexity_304.png`,
 `rag_vs_finetuned_correct_overlap_304.png`, `bug_taxonomy_by_arm_304.png`,
@@ -562,7 +599,7 @@ explicitly rather than silently. Two incidental bugs were fixed in the same pass
 funnel-chart title-clipping defect (`draw_funnel()`'s figure width) and a deprecated
 `matplotlib.pyplot.cm.get_cmap` call.
 
-Two further figures were added this round, also in `outputs/figures/`:
+Two further figures were added this round, also in `results/current/figures/`:
 `finetuned_23db_1000iter_loss_and_memory.png` — train/validation
 loss and peak Metal memory vs. iteration over the full 1,000-iteration run, two stacked
 panels sharing an x-axis rather than a dual y-axis. Its source data,
@@ -580,27 +617,27 @@ Every generation and prompt-build step now writes a sibling `<name>.manifest.jso
 recording what produced the artifact next to it: model, adapter, `max_tokens`, decoding
 mode, `TOP_K`, whether FK annotations were on, the embedding model and FAISS index size,
 library versions, the git SHA, whether the tree was dirty, and a SHA-256 of the results
-file itself ([`run_manifest.py`](run_manifest.py)). A sibling file rather than a
+file itself ([`run_manifest.py`](src/nl2mongo/run_manifest.py)). A sibling file rather than a
 `_manifest` key inside the JSON, because every results file here is a list and every
 consumer iterates it — a dict at the top level would break all of them at once.
 
 This was added because three concrete problems had already happened and nothing in the
 repo could have caught any of them.
 
-**1. `rag/build_prompts.py` segfaulted — step 3 below did not run at all.** The venv
+**1. `src/nl2mongo/rag/build_prompts.py` segfaulted — step 3 below did not run at all.** The venv
 carries three separate copies of `libomp.dylib` (torch, faiss, sklearn). Whichever loads
 first wins the process, and when faiss's copy won, the first torch forward pass killed
 the interpreter: SIGSEGV, exit 139, no traceback, no Python-level error, output ending
 silently after `Embedder ready.`. The script imported `faiss` before `embed_utils`
 (alphabetical order), so it hit this every time. Reproduced minimally in both directions
-and fixed by pinning the import order in `rag/build_prompts.py` and
-`rag/build_retrieval_index.py`; both carry a comment saying not to let isort re-sort them
+and fixed by pinning the import order in `src/nl2mongo/rag/build_prompts.py` and
+`src/nl2mongo/rag/build_retrieval_index.py`; both carry a comment saying not to let isort re-sort them
 back. **Anyone who tried to rebuild the RAG prompts got a silent crash instead of
 prompts.**
 
-**2. `rag/data/qwen_rag_mlx_results.json` is stale and does not correspond to the
+**2. `results/old/rag_stale_prompts/qwen_rag_mlx_results.json` is stale and does not correspond to the
 prompts committed beside it.** Regenerating from the committed `rag_prompts.json`
-reproduces `rag/data/qwen_rag_mlx_fk_results.json` **bit-for-bit on all 304 cases**
+reproduces `results/current/rag_vote/qwen_rag_mlx_fk_results.json` **bit-for-bit on all 304 cases**
 (identical text *and* identical per-token logprobs, across two independent runs) — but
 differs from `qwen_rag_mlx_results.json` on 103 of 304. The cause is dated: between
 commits `32d41f6` and `f396e3d` every one of the 304 `system_prompt`s changed while
@@ -623,20 +660,20 @@ Generation itself is deterministic on this stack: two independent full 304-case 
 out identical down to the per-token logprobs. What was missing was never determinism — it
 was any record of which inputs a given artifact was produced from.
 
-**Problem 3 is now fixed, not just recorded.** `rag/schema_cards.py` falls back to
-the committed `rag/schema_cards.json` when `database/mongodb/` is absent, so a clean
+**Problem 3 is now fixed, not just recorded.** `src/nl2mongo/rag/schema_cards.py` falls back to
+the committed `data/retrieval/schema_cards.json` when `database/mongodb/` is absent, so a clean
 clone builds the baseline arm's full-schema prompt instead of silently building a
 *schema-free* one. The snapshot is verified byte-identical to a live build, and the
 fallback logs loudly that it is a snapshot rather than live schema. Regenerate it with
-`python rag/schema_cards.py` after any future dataset expansion.
+`python -m nl2mongo.rag.schema_cards` after any future dataset expansion.
 
 Two other housekeeping fixes in the same pass. `clean()`, `STOP_MARKERS`,
 `clean_with_logprobs()`, `generate_with_logprobs()` and `confidence_fields()` moved out of
-`fine_tuning/spot_check.py` — a CLI sanity-check script whose own docstring says it is
-"not a scored metric" — into `fine_tuning/generation_utils.py`, which is what five scripts
+`src/nl2mongo/fine_tuning/spot_check.py` — a CLI sanity-check script whose own docstring says it is
+"not a scored metric" — into `src/nl2mongo/fine_tuning/generation_utils.py`, which is what five scripts
 across all three arms and the demo UI were actually importing. Same functions, byte-identical
 post-processing; `spot_check.py` re-exports the names, so any older call site or notebook
-still works. And `data/reference_queries.json`'s `complexity` field used three spellings for
+still works. And `data/questions/reference_queries.json`'s `complexity` field used three spellings for
 one bucket — 16 `high` and 12 `complex` alongside 148 `hard`. Normalized at the source to
 `hard` (176). The visualization scripts already mapped `high`/`complex` → `hard`, so the
 by-complexity table is unchanged, verified: Easy 75 / Medium 111 / Hard 39 / Unknown 79.
@@ -660,7 +697,7 @@ base-model arms now record confidence:
   trim reproduces `clean()`'s edits at character level and is checked against `clean()`
   itself per case, falling back to a conservative stop-marker trim and recording which
   rule it used (`logprob_trim_method`) rather than guessing.
-- **Self-consistency** — `python rag/generate_rag_mlx.py --samples 5 --temp 0.7` samples
+- **Self-consistency** — `python -m nl2mongo.rag.generate_rag_mlx --samples 5 --temp 0.7` samples
   k generations per case and reports the fraction agreeing with the modal answer, with
   **all k generations persisted**, not just the winner. Agreement is decided on
   `normalize.py`'s AST-canonical form, not on raw strings, so two correct queries that
@@ -668,7 +705,7 @@ base-model arms now record confidence:
   `--samples > 1` with `--temp 0` is rejected: k greedy samples are k identical samples
   and would report a self-consistency of 1.0 for every case.
 
-`rag/data/rag_prompts.json` additionally now keeps the FAISS similarity scores
+`results/current/rag_vote/rag_prompts.json` additionally now keeps the FAISS similarity scores
 (`retrieved_scores`) that `index.search()` always computed and immediately discarded.
 Ranks alone support Recall@k / MRR / nDCG, but not telling a *retrieval gap* (the right
 exemplar was never retrieved) from *retrieval noise* (it was retrieved but outranked).
@@ -705,33 +742,39 @@ operators are read-only and are now allowlisted; all 2,350 queries pass.
 
 ## Reproducing a full run
 
-```bash
-# 1. Load Atlas dumps for schema inference (needs atlas-credentials.env)
-python dump_atlas_to_local.py
-
-# 2. Baseline (full-schema zero-shot, all 304 test ids)
-python generate_baseline_mlx.py
-python normalize.py data/qwen_baseline_mlx_testslice_results.json data/qwen_baseline_mlx_testslice_normalized.json
-
-# 3. RAG (K=10, FK-included by default)
-python rag/build_prompts.py 10
-python rag/generate_rag_mlx.py
-python normalize.py rag/data/qwen_rag_mlx_results.json rag/data/qwen_rag_mlx_normalized.json
-python rag/score_rag.py 10 data/qwen_baseline_mlx_testslice_normalized.json rag/data/qwen_rag_mlx_normalized.json
-
-# 4. Fine-tuning (reuses the already-trained fine_tuning/adapters_23db_1000iter/ adapter)
-python fine_tuning/generate_predictions_23db.py
-python normalize.py data/finetuned_full304_23db_1000iter_results.json data/finetuned_full304_23db_1000iter_normalized.json
-python fine_tuning/score_finetuned_23db.py
-```
-
-Optional, for calibration work — self-consistency at k=5 (writes its own file, so a crash
-mid-sampling cannot damage the greedy results):
+These commands write to `results/new/`, so no published file is overwritten. **Keep the `--output` part:** the defaults point at published files. Use your model environment (`.venv`) with `export PYTHONPATH=src`.
 
 ```bash
-python rag/generate_rag_mlx.py --samples 5 --temp 0.7 \
-    --output rag/data/qwen_rag_mlx_selfconsistency_k5.json
+# 1. Local copies of the databases. PRIVATE ACCESS: needs atlas-credentials.env.
+#    Optional: without them the prompts use data/retrieval/schema_cards.json.
+python -m nl2mongo.database.dump_atlas_to_local
+
+# 2. Baseline. Apple Silicon Mac.
+python -m nl2mongo.generate_baseline_mlx --output results/new/qwen_baseline_rerun_results.json
+python -m nl2mongo.normalize results/new/qwen_baseline_rerun_results.json results/new/qwen_baseline_rerun_normalized.json
+
+# 3. RAG with 10 examples, from the saved prompts. Apple Silicon Mac.
+#    `python -m nl2mongo.rag.build_prompts 10` would rebuild those prompts and OVERWRITE the published copy.
+python -m nl2mongo.rag.generate_rag_mlx --prompts-path results/current/rag_vote/rag_prompts.json \
+    --output results/new/qwen_rag_mlx_rerun_results.json
+
+# 4. Fine-tuned model. Apple Silicon Mac, and the trained weights, which are not in git.
+#    Without --adapter-path it uses the old 200-step model.
+python -m nl2mongo.fine_tuning.generate_predictions_23db --adapter-path fine_tuning/adapters_23db_1000iter \
+    --output results/new/finetuned_rerun_results.json
+python -m nl2mongo.normalize results/new/finetuned_rerun_results.json results/new/finetuned_rerun_normalized.json
 ```
 
-Retraining the adapter from scratch: `mlx_lm.lora --config fine_tuning/lora_config_23db_1000iter.yaml`
-(after `python fine_tuning/prepare_data_23db.py` to rebuild `fine_tuning/data_23db/`).
+**Scoring** runs the queries, so it needs **private access** to Atlas:
+
+- **RAG:** add `"rerun": "qwen_rag_mlx_rerun_results.json"` to `ARMS` in `src/nl2mongo/rag/score_rerank_arms.py`, then run `python -m nl2mongo.rag.score_rerank_arms rerun`. Always give the name: without it, every published run is scored again and overwritten.
+- **Baseline and fine-tuned:** use the scoring snippet in [`docs/GUIDE.html`](docs/GUIDE.html) (step marked ★), which writes only where you tell it.
+
+Optional, for confidence work, five answers per question:
+
+```bash
+python -m nl2mongo.rag.generate_rag_mlx --samples 5 --temp 0.7 \
+    --output results/new/qwen_rag_mlx_selfconsistency_rerun.json
+```
+
+Retraining from scratch: `mlx_lm.lora --config fine_tuning/lora_config_23db_1000iter.yaml`. The training data is in `data/training/23_databases/`; `python -m nl2mongo.fine_tuning.prepare_data_23db` rebuilds it and **overwrites** the published copy.

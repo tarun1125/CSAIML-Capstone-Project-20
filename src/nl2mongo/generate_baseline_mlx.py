@@ -1,6 +1,6 @@
 # Baseline generation for the 304-case test slice, via MLX-LM -- the
-# apples-to-apples counterpart to fine_tuning/generate_predictions.py and
-# rag/generate_rag_mlx.py.
+# apples-to-apples counterpart to src/nl2mongo/fine_tuning/generate_predictions.py and
+# src/nl2mongo/rag/generate_rag_mlx.py.
 #
 # WHY THIS SCRIPT EXISTS: baseline and RAG were originally generated on
 # Colab (HF transformers, fp16, GPU); fine-tuning runs on MLX-LM (Apple
@@ -9,16 +9,16 @@
 # change" -- Tarun's call (see project status doc, "Unifying Qwen arms onto
 # MLX-LM for the 304-case comparison") was to stop mixing stacks and run
 # ALL THREE arms through the same MLX-LM machinery. This script is the
-# baseline half of that; rag/generate_rag_mlx.py is the RAG half. Neither
+# baseline half of that; src/nl2mongo/rag/generate_rag_mlx.py is the RAG half. Neither
 # touches the historical 305-case Stage-1 baseline number (Qwen 4.3%/305) --
 # that stays as previously reported. This is specifically the "Baseline
-# (test-slice)" number rag/score_rag.py compares RAG/fine-tuned against.
+# (test-slice)" number src/nl2mongo/rag/score_rag.py compares RAG/fine-tuned against.
 #
 # WHY THE SCHEMA BLOCK IS BUILT THE WAY IT IS BELOW (read this before
 # touching SYSTEM_PROMPT_HEADER/RULES or the schema-assembly code):
-# The original 6-database baseline prompt (fine_tuning/prepare_data.py) is
+# The original 6-database baseline prompt (src/nl2mongo/fine_tuning/prepare_data.py) is
 # a hand-authored constant -- it was never generated from schema_cards.py.
-# The 304-case test slice spans 23 databases. rag/schema_cards.py's
+# The 304-case test slice spans 23 databases. src/nl2mongo/rag/schema_cards.py's
 # COLLECTIONS used to be a hand-maintained dict that only ever listed the
 # original 6 and drifted out of sync twice as the dataset expanded -- it's
 # now auto-discovered directly from whatever's dumped locally under
@@ -31,7 +31,7 @@
 # FALLBACK, for any database build_cards() doesn't cover yet (no local dump
 # under database/mongodb/<db>/ -- e.g. before dump_atlas_to_local.py has
 # been run for that database): pull real, already-verified schema straight
-# out of rag/data/rag_prompts.json instead of leaving the gap silent. That
+# out of results/current/rag_vote/rag_prompts.json instead of leaving the gap silent. That
 # file's RAG prompts happen to carry real schema for most databases
 # already, harvested from whichever retrieval predicted them at least
 # once. This project has been consistently disciplined about matching real
@@ -42,7 +42,7 @@
 # THE KNOWN GAP, as of this script's last run: college_3 and chinook_1 are
 # in neither source (0 occurrences of either as a `predicted_database`
 # value anywhere in rag_prompts.json, and no local dump existed yet under
-# database/mongodb/). Run `python dump_atlas_to_local.py --databases
+# database/mongodb/). Run `python -m nl2mongo.database.dump_atlas_to_local --databases
 # college_3 chinook_1` (needs a real Atlas connection) to close this for
 # good -- once those two have local dumps, this script picks them up
 # automatically via the build_cards() path, no further edit here required.
@@ -57,9 +57,9 @@
 # retrieval-quality bug. Worth a closer look before round 4.
 #
 # Usage:
-#   python generate_baseline_mlx.py
-#   python generate_baseline_mlx.py --test-path rag/data/rag_test.json \
-#       --output data/qwen_baseline_mlx_testslice_results.json
+#   python -m nl2mongo.generate_baseline_mlx
+#   python -m nl2mongo.generate_baseline_mlx --test-path data/questions/rag_test.json \
+#       --output results/current/baseline/qwen_baseline_mlx_testslice_results.json
 #
 # Resumable: if --output already exists, ids already present are skipped
 # and generation picks up where it left off. Results are written to disk
@@ -68,7 +68,7 @@
 # net either), so losing an hour of generation to one dropped connection
 # would be a real, avoidable cost.
 #
-# CONFIDENCE (added 2026-09-05): mirrors rag/generate_rag_mlx.py exactly, so
+# CONFIDENCE (added 2026-09-05): mirrors src/nl2mongo/rag/generate_rag_mlx.py exactly, so
 # the two arms stay comparable on confidence the same way they were already
 # unified on serving stack. Each record now carries mean_logprob /
 # sum_logprob / token_logprobs / n_gen_tokens, trimmed to the span clean()
@@ -77,8 +77,8 @@
 # the generate() call it replaces.
 #
 # Output feeds the same two steps every arm already uses:
-#   python normalize.py data/qwen_baseline_mlx_testslice_results.json data/qwen_baseline_mlx_testslice_normalized.json
-#   python rag/score_rag.py 10 data/qwen_baseline_mlx_testslice_normalized.json
+#   python -m nl2mongo.normalize results/current/baseline/qwen_baseline_mlx_testslice_results.json results/current/baseline/qwen_baseline_mlx_testslice_normalized.json
+#   python -m nl2mongo.rag.score_rag 10 results/current/baseline/qwen_baseline_mlx_testslice_normalized.json
 
 import argparse
 import json
@@ -129,7 +129,7 @@ PROMPT_RULES = (
 )
 
 # Verbatim from the original 6-database baseline prompt
-# (fine_tuning/prepare_data.py). NOT extended to the 17 new databases --
+# (src/nl2mongo/fine_tuning/prepare_data.py). NOT extended to the 17 new databases --
 # those string-typed-numeric-field mismatches were never independently
 # confirmed the way these 6 were (via schema_cards.py's field-type
 # inference against real dumps), so guessing at new ones for databases
@@ -159,7 +159,7 @@ def build_schema_block(rag_prompts_path: Path, test_databases: set) -> tuple[str
     FK annotations, covers every database with a local dump under
     database/mongodb/. Fallback, for any test-slice database build_cards()
     doesn't cover yet: extract real, already-verified schema straight out
-    of rag/data/rag_prompts.json (see module docstring for the full story).
+    of results/current/rag_vote/rag_prompts.json (see module docstring for the full story).
     Returns the assembled multi-database schema text plus a coverage
     report dict distinguishing which source covered which database."""
     from nl2mongo.rag.schema_cards import build_cards  # noqa: E402  local import: needs REPO_ROOT on sys.path first
@@ -218,12 +218,12 @@ def build_full_schema_system_prompt(rag_prompts_path: Path, databases: set, labe
     standalone, reusable function (2026-08-27, extending fine-tuning to
     train on the full 23-database set) so any other script needing a fixed
     full-schema prompt for a given database set -- e.g.
-    fine_tuning/prepare_data_23db.py's 23-db training prompt and
-    fine_tuning/generate_predictions_23db.py's matching generation prompt --
+    src/nl2mongo/fine_tuning/prepare_data_23db.py's 23-db training prompt and
+    src/nl2mongo/fine_tuning/generate_predictions_23db.py's matching generation prompt --
     calls this ONE function instead of hand-copying the assembly. Guarantees
     byte-identical prompts wherever the same (databases, label) pair is
     used -- same 'reuse, don't reimplement' discipline as
-    build_generalization_prompt() in fine_tuning/generate_predictions_304.py.
+    build_generalization_prompt() in src/nl2mongo/fine_tuning/generate_predictions_304.py.
     Returns (system_prompt, coverage, n_collections)."""
     schema_text, coverage = build_schema_block(rag_prompts_path, databases)
     n_colls = schema_text.count("\n- ")
@@ -371,10 +371,10 @@ def main():
     )
     log.info("Wrote run manifest -> %s", manifest_file)
     log.info(
-        "Next: python normalize.py %s data/qwen_baseline_mlx_testslice_normalized.json",
+        "Next: python -m nl2mongo.normalize %s results/current/baseline/qwen_baseline_mlx_testslice_normalized.json",
         output_path.relative_to(REPO_ROOT) if output_path.is_relative_to(REPO_ROOT) else output_path,
     )
-    log.info("Then: python rag/score_rag.py 10 data/qwen_baseline_mlx_testslice_normalized.json")
+    log.info("Then: python -m nl2mongo.rag.score_rag 10 results/current/baseline/qwen_baseline_mlx_testslice_normalized.json")
 
 
 if __name__ == "__main__":

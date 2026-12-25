@@ -1,12 +1,12 @@
 # Phase 6 measurements against the LIVE endpoint (docs/AZURE-PLAN.md).
 #
-#   python service/smoke.py smoke --n 50       # first 50 held-out cases, pre-declared slice
-#   python service/smoke.py cold --runs 3      # first request after scale-to-zero, 3 times
+#   python apps/service/smoke.py smoke --n 50       # first 50 held-out cases, pre-declared slice
+#   python apps/service/smoke.py cold --runs 3      # first request after scale-to-zero, 3 times
 #
 # URL and API key come from Azure (az CLI, names from azure.env), so the key is
 # read from Key Vault into memory and never written anywhere.
 #
-# SMOKE: replays rag/data/rag_test.json[:n] in order -- a slice fixed in the plan
+# SMOKE: replays data/questions/rag_test.json[:n] in order -- a slice fixed in the plan
 # before any run, not questions picked afterwards. Requests are spaced to stay
 # under the service's own rate limit, otherwise this measures the limiter.
 # Records, per case: client wall time, the server's per-stage latency_ms, the
@@ -18,7 +18,7 @@
 # cooldown), then times one request. Each run can take several minutes of
 # waiting, most of it the cooldown.
 #
-# Output: results/azure_smoke.json / results/azure_cold_start.json, each with a
+# Output: results/current/hosted_service/azure_smoke.json / results/current/hosted_service/azure_cold_start.json, each with a
 # manifest (image, revision, deployment settings).
 
 import argparse
@@ -124,7 +124,7 @@ def smoke(t: dict, n: int, spacing: float) -> None:
     out.write_text(json.dumps({"summary": summary, "cases": rows}, indent=2), encoding="utf-8")
     write_manifest(out, script=__file__, stage="Phase 6 smoke benchmark (live endpoint)",
                    url=t["url"], revision=t["revision"], image=t["image"], settings=t["env_settings"],
-                   slice="rag/data/rag_test.json[:%d]" % n, spacing_s=spacing)
+                   slice="data/questions/rag_test.json[:%d]" % n, spacing_s=spacing)
     print("wrote", out)
 
 

@@ -4,8 +4,8 @@
 **Arm:** G1 of `docs/AZURE-PLAN.md`, Phase 4. Prediction recorded before the run (commit `88217db`).
 **Follows:** [`FINDING-azure-retrieval.md`](FINDING-azure-retrieval.md) changed retrieval with the
 generator fixed. This changes the generator with retrieval fixed. They are two questions and two numbers.
-**Artifacts:** `rag/data/aoai_gpt4o_k10_results.json` (+ manifest),
-`rag/data/qwen_rag_aoai_gpt4o_k10_execution_results.json`, `results/aoai_determinism.json`
+**Artifacts:** `results/current/gpt4o_vote/aoai_gpt4o_k10_results.json` (+ manifest),
+`results/current/gpt4o_vote/qwen_rag_aoai_gpt4o_k10_execution_results.json`, `results/current/gpt4o_vote/aoai_determinism.json`
 
 ---
 
@@ -13,7 +13,7 @@ generator fixed. This changes the generator with retrieval fixed. They are two q
 
 | | A0: Qwen2.5-Coder-1.5B, MLX, greedy | **G1: gpt-4o 2024-11-20, Azure OpenAI, T = 0** |
 |---|---|---|
-| Prompts | `rag/data/rag_prompts.json` | **byte-identical file** |
+| Prompts | `results/current/rag_vote/rag_prompts.json` | **byte-identical file** |
 | Execution accuracy | 143/304 (47.0%) | **198/304 (65.1%)** |
 | Paired (McNemar exact) | — | **69 gained / 14 lost**, 83 discordant, **p = 6.8 × 10⁻¹⁰** |
 
@@ -39,14 +39,14 @@ The prompts file itself: same exemplars (FAISS, K = 10), same vote database deci
 annotations, schema cards, header and rules, and the same system/user message split. Also
 `clean()`, `normalize.py`, the AST guard and the execution oracle. **Changed:** the model, and the
 decoding stack that comes with it: Azure OpenAI v1 endpoint, temperature 0, seed 42, max 300
-tokens (`rag/generate_rag_aoai.py`). The deployment is pinned: Standard, East US, **NoAutoUpgrade**.
+tokens (`src/nl2mongo/rag/generate_rag_aoai.py`). The deployment is pinned: Standard, East US, **NoAutoUpgrade**.
 
 ---
 
 ## 2. Determinism: T = 0 is not deterministic, but the score is stable
 
 The first 50 cases were generated three times: two separate `--limit 50` runs, plus the full run's
-first 50 (`results/aoai_determinism.json`).
+first 50 (`results/current/gpt4o_vote/aoai_determinism.json`).
 
 | | A vs B | A vs full | B vs full |
 |---|---|---|---|
@@ -84,7 +84,7 @@ the guard 6 → 1. The 14 losses are all "ran, wrong/empty rows", and 10 of them
 
 ### 3.1 Tested: gpt-4o + rank-1 = 212/304
 
-Pre-registered before the run (commit `cef5846`): gpt-4o on `rag/data/rag_prompts_rank1_k10.json`
+Pre-registered before the run (commit `cef5846`): gpt-4o on `results/current/rag_closest/rag_prompts_rank1_k10.json`
 (the same FAISS exemplars; the database comes from the nearest exemplar), **primary comparison against
 G1-vote (198)**, **prediction 200+**.
 
@@ -162,13 +162,13 @@ Mac: about 1.4 s per case).
 ## 7. Reproducing
 
 ```bash
-python rag/generate_rag_aoai.py --limit 50 --output rag/data/aoai_gpt4o_k10_det_a.json
-python rag/generate_rag_aoai.py --limit 50 --output rag/data/aoai_gpt4o_k10_det_b.json
-python rag/generate_rag_aoai.py --output rag/data/aoai_gpt4o_k10_results.json
-python rag/score_rerank_arms.py aoai_gpt4o_k10
-python rag/generate_rag_aoai.py --prompts-path rag/data/rag_prompts_rank1_k10.json \
-    --output rag/data/aoai_gpt4o_rank1_k10_results.json          # G1 + rank-1
-python rag/score_rerank_arms.py aoai_gpt4o_rank1_k10
+python -m nl2mongo.rag.generate_rag_aoai --limit 50 --output results/current/gpt4o_vote/aoai_gpt4o_k10_det_a.json
+python -m nl2mongo.rag.generate_rag_aoai --limit 50 --output results/current/gpt4o_vote/aoai_gpt4o_k10_det_b.json
+python -m nl2mongo.rag.generate_rag_aoai --output results/current/gpt4o_vote/aoai_gpt4o_k10_results.json
+python -m nl2mongo.rag.score_rerank_arms aoai_gpt4o_k10
+python -m nl2mongo.rag.generate_rag_aoai --prompts-path results/current/rag_closest/rag_prompts_rank1_k10.json \
+    --output results/current/gpt4o_closest/aoai_gpt4o_rank1_k10_results.json          # G1 + rank-1
+python -m nl2mongo.rag.score_rerank_arms aoai_gpt4o_rank1_k10
 ```
 Needs `AZURE_OPENAI_*` in `azure.env` and the deployment above. McNemar: `docs/AZURE-PLAN.md`
 Phase 3 step 5, with `qwen_rag_aoai_gpt4o_k10_execution_results.json` as the arm.

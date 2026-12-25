@@ -7,7 +7,7 @@
 # change NOTHING else. That is the whole point of the Colab->MLX lesson: one
 # variable at a time.
 #
-# A retriever returns ROW INDICES into rag/data/fewshot_metadata.json, never
+# A retriever returns ROW INDICES into data/retrieval/fewshot_metadata.json, never
 # exemplar ids. The ids are a mix of ints and strings (12 and "spider-car_1-44"
 # both occur), and an Azure Search key is always a string, so an id that goes
 # in as 12 comes back as "12" and silently misses a lookup keyed on 12. A row
@@ -16,7 +16,7 @@
 # IMPORT ORDER: faiss is imported inside FaissRetriever.__init__, never at
 # module level. Every caller imports embed_utils (torch) at its own module
 # top, so by the time a FaissRetriever is constructed torch's libomp has
-# already won. See the long note in rag/build_prompts.py for why that matters.
+# already won. See the long note in src/nl2mongo/rag/build_prompts.py for why that matters.
 
 import logging
 import os
@@ -34,7 +34,7 @@ logging.getLogger("azure.core.pipeline.policies.http_logging_policy").setLevel(l
 DEFAULT_FAISS_INDEX = RETRIEVAL / "fewshot.index"
 AZURE_ENV_FILE = REPO_ROOT / "azure.env"
 
-# Shared with rag/azure_index.py, so the index and its reader cannot disagree.
+# Shared with src/nl2mongo/rag/azure_index.py, so the index and its reader cannot disagree.
 AZURE_VECTOR_FIELD = "question_vector"
 SEMANTIC_CONFIG_NAME = "default"
 # Hybrid: how many neighbours the VECTOR leg contributes to Reciprocal Rank
@@ -130,7 +130,7 @@ def load_azure_settings(require_admin: bool = False, env_file: Path = AZURE_ENV_
 
 class AzureSearchRetriever:
     """Azure AI Search over the same 1,213 exemplars and the same MiniLM vectors
-    (rag/azure_index.py builds the index). Uses the READ-ONLY query key.
+    (src/nl2mongo/rag/azure_index.py builds the index). Uses the READ-ONLY query key.
 
     Modes -- the arms of the experiment:
       vector    exhaustive-KNN cosine on the question vector only. A1, the

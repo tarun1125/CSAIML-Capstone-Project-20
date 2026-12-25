@@ -4,9 +4,9 @@
 #            -> generate -> normalize -> AST guard -> execute (read-only) -> rows
 #
 # IMPORT, DON'T COPY. Every step is the benchmark's own code: embed_utils.embed,
-# rag/retrievers, build_prompts.majority_vote_database / build_system_prompt,
-# rag/aoai_client.complete (the G1 call), normalize.normalize, and
-# evaluation/execute_queries' guard. The configuration served by default is the
+# nl2mongo.rag.retrievers, build_prompts.majority_vote_database / build_system_prompt,
+# nl2mongo.rag.aoai_client.complete (the G1 call), normalize.normalize, and
+# nl2mongo.evaluation.execute_queries' guard. The configuration served by default is the
 # best one measured: gpt-4o + rank-1 database policy (212/304,
 # docs/FINDING-azure-generator.md §3.1).
 #
@@ -33,7 +33,7 @@ from typing import Callable
 
 
 # build_prompts pulls in embed_utils (torch) first -- the import-order rule of
-# rag/build_prompts.py still applies to anything that later loads faiss.
+# src/nl2mongo/rag/build_prompts.py still applies to anything that later loads faiss.
 from nl2mongo.rag.build_prompts import build_system_prompt, majority_vote_database  # noqa: E402
 from nl2mongo.evaluation.execute_queries import check_query_is_safe, to_json_safe  # noqa: E402
 from nl2mongo.normalize import normalize  # noqa: E402

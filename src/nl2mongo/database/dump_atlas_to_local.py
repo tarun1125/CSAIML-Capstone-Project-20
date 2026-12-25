@@ -1,5 +1,5 @@
 # One-time (well, one-per-round) local export of every collection in every
-# test-slice database out of Atlas, so rag/schema_cards.py's build_cards()
+# test-slice database out of Atlas, so src/nl2mongo/rag/schema_cards.py's build_cards()
 # can generate REAL, field-typed schema for all 23 databases the way it
 # already does for the original 6 -- instead of the rag_prompts.json
 # extraction workaround generate_baseline_mlx.py has been leaning on.
@@ -9,15 +9,15 @@
 # pets_1, world_1) -- confirmed by directly listing the directory this
 # session. The 17 databases round 2 and round 3 added were never locally
 # dumped, which is the actual root cause of two things: (1)
-# rag/schema_cards.py's COLLECTIONS dict has repeatedly drifted out of sync
+# src/nl2mongo/rag/schema_cards.py's COLLECTIONS dict has repeatedly drifted out of sync
 # with reality (it's back down to 6 databases right now, even though a
-# stale rag/schema_cards.json sitting on disk has 13 -- someone expanded it
+# stale data/retrieval/schema_cards.json sitting on disk has 13 -- someone expanded it
 # temporarily at some point and that edit was never committed), and (2)
 # generate_baseline_mlx.py has to reach for real schema wherever it can find
 # it (rag_prompts.json) instead of the normal, local, reproducible path.
 #
 # THIS SCRIPT FIXES THE ROOT CAUSE, NOT ANOTHER SYMPTOM: once every
-# database's collections are dumped locally, rag/schema_cards.py auto-
+# database's collections are dumped locally, src/nl2mongo/rag/schema_cards.py auto-
 # discovers COLLECTIONS directly from what's on disk under database/mongodb/
 # (see that file's own module comment) -- so there is no dict left to drift
 # out of sync. Re-run this script after any future dataset-expansion round
@@ -28,7 +28,7 @@
 # collections, no cap), this script caps each collection at SAMPLE_CAP docs
 # by default. These local files are used ONLY for field-type inference
 # (schema_cards.py's field_types()) -- gold-query execution always runs
-# against live Atlas via evaluation/execute_queries.py, never against these
+# against live Atlas via src/nl2mongo/evaluation/execute_queries.py, never against these
 # files. A representative sample is exactly as good as a full dump for
 # inferring "what type is this field", and capping keeps this fast/light
 # even for wta_1.rankings (510,437 rows) -- pulling that in full would be
@@ -40,10 +40,10 @@
 # environment with no route to Atlas.
 #
 # Usage:
-#   python dump_atlas_to_local.py                # all 23, 5000-doc sample cap, skips existing files
-#   python dump_atlas_to_local.py --sample-cap 0  # full, uncapped dump
-#   python dump_atlas_to_local.py --databases college_3 chinook_1   # just the two known gap databases
-#   python dump_atlas_to_local.py --overwrite     # re-dump even files that already exist
+#   python -m nl2mongo.database.dump_atlas_to_local                # all 23, 5000-doc sample cap, skips existing files
+#   python -m nl2mongo.database.dump_atlas_to_local --sample-cap 0  # full, uncapped dump
+#   python -m nl2mongo.database.dump_atlas_to_local --databases college_3 chinook_1   # just the two known gap databases
+#   python -m nl2mongo.database.dump_atlas_to_local --overwrite     # re-dump even files that already exist
 
 import argparse
 import json
@@ -55,7 +55,7 @@ from nl2mongo.evaluation.execute_queries import connect  # noqa: E402  reuse, do
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("dump_atlas_to_local")
 
-# The 23 databases the current 304-case rag/data/rag_test.json actually
+# The 23 databases the current 304-case data/questions/rag_test.json actually
 # spans -- confirmed directly from that file's real "database" field values
 # this session (not guessed, not copied from an older doc). Original 6 +
 # round 2's 7 + round 3's 10.
@@ -137,7 +137,7 @@ def main():
 
     log.info("=" * 70)
     log.info("DONE. dumped=%d skipped=%d errors=%d", summary["dumped"], summary["skipped"], summary["errors"])
-    log.info("Next: python rag/schema_cards.py   (regenerates rag/schema_cards.json "
+    log.info("Next: python -m nl2mongo.rag.schema_cards   (regenerates data/retrieval/schema_cards.json "
               "for every database that now has a local dump -- auto-discovered, "
               "no dict to edit by hand)")
 

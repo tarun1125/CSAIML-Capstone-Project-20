@@ -16,17 +16,17 @@ pymongo>=4.6            # also provides the `bson` module used throughout
                         # -- do NOT `pip install bson` separately, that's a
                         # different, incompatible package on PyPI.
 
-# --- Retrieval (rag/embed_utils.py, rag/build_prompts.py) ---
+# --- Retrieval (src/nl2mongo/rag/embed_utils.py, src/nl2mongo/rag/build_prompts.py) ---
 faiss-cpu               # exact IndexFlatIP search, CPU-only by design -- no
                         # GPU build needed on any platform, Mac included
 numpy
-scikit-learn            # rag/build_split.py: train_test_split for the
+scikit-learn            # src/nl2mongo/rag/build_split.py: train_test_split for the
                         # train/test split that produced rag_test.json
 
-# --- Azure AI Search (rag/azure_index.py, rag/retrievers.py) -- only needed for
+# --- Azure AI Search (src/nl2mongo/rag/azure_index.py, src/nl2mongo/rag/retrievers.py) -- only needed for
 # the Azure retrieval arms; FAISS runs never import it. See docs/AZURE-PLAN.md.
 azure-search-documents>=12.0
-openai>=3.0              # rag/generate_rag_aoai.py (Azure OpenAI v1 endpoint); G1 arm only
+openai>=3.0              # src/nl2mongo/rag/generate_rag_aoai.py (Azure OpenAI v1 endpoint); G1 arm only
 
 # --- Model inference (baseline + RAG notebooks) ---
 torch>=2.1              # 2.1+ for a solid MPS (Apple Silicon) backend --

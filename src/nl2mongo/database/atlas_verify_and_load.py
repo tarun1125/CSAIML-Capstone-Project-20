@@ -6,10 +6,10 @@ import sys
 from pymongo import MongoClient  # still used as a type hint below (verify, load_collection)
 
 from nl2mongo.paths import ROOT  # noqa: E402
-from nl2mongo.rag.schema_cards import COLLECTIONS  # noqa: E402  single source of truth -- see rag/schema_cards.py
+from nl2mongo.rag.schema_cards import COLLECTIONS  # noqa: E402  single source of truth -- see src/nl2mongo/rag/schema_cards.py
 
 # 2026-08-28: load_env_file/mask_uri/connect used to be defined here AND,
-# separately and divergently, in evaluation/execute_queries.py -- a real DRY
+# separately and divergently, in src/nl2mongo/evaluation/execute_queries.py -- a real DRY
 # gap flagged by this project's own code-smell audit. Both now import the
 # single shared implementation from atlas_env.py; this file keeps its own
 # `log.info`-style connect wrapper (rather than atlas_env.connect's default
@@ -60,11 +60,11 @@ def verify(client: MongoClient) -> dict[str, list[str]]:
 def load_collection(client: MongoClient, db_name: str, coll: str, force: bool) -> bool:
     # coll "model_list.json" (car_1) is the real Atlas collection name --
     # the ".json" is literally part of it, not a file extension to strip.
-    # See rag/schema_cards.py for the same handling.
+    # See src/nl2mongo/rag/schema_cards.py for the same handling.
     filename = coll if coll.endswith(".json") else f"{coll}.json"
     path = ROOT / "database" / "mongodb" / db_name / filename
     if not path.exists():
-        log.error("[%s.%s] no local dump at %s -- run `python sqlite_to_mongo.py %s` first",
+        log.error("[%s.%s] no local dump at %s -- run `python -m nl2mongo.database.sqlite_to_mongo %s` first",
                    db_name, coll, path, db_name)
         return False
 

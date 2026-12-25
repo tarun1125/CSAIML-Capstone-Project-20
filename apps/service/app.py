@@ -3,7 +3,7 @@
 #   GET  /healthz                         liveness + configuration, no auth, no external calls
 #   POST /query  {"question", "execute"}  header x-api-key; returns database, query, rows, latency
 #
-#   uvicorn service.app:app --host 0.0.0.0 --port 8000
+#   uvicorn --app-dir apps service.app:app --host 0.0.0.0 --port 8000
 #
 # Configuration is environment only (Container Apps sets it; locally, export it
 # or rely on azure.env / atlas-credentials.env for the Azure/Atlas parts):
@@ -141,7 +141,7 @@ def _app_from_environment():
     return create_app()
 
 
-# `uvicorn service.app:app` -- built lazily so importing this module in tests
+# `uvicorn --app-dir apps service.app:app` -- built lazily so importing this module in tests
 # (which call create_app directly) doesn't require SERVICE_API_KEY.
 def __getattr__(name):
     if name == "app":

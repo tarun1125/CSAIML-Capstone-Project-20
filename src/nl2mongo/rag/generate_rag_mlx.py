@@ -3,24 +3,24 @@
 # docstring at the repo root for the full "why" -- not repeated here).
 #
 # Unlike the baseline script, this one needs ZERO prompt construction: each
-# of the 304 cases in rag/data/rag_prompts.json already carries its own
+# of the 304 cases in results/current/rag_vote/rag_prompts.json already carries its own
 # fully-assembled system_prompt (retrieved few-shot examples + the
-# retrieved database's schema), built by rag/build_prompts.py. That build
+# retrieved database's schema), built by src/nl2mongo/rag/build_prompts.py. That build
 # step is CPU-only (FAISS + local schema lookups), unaffected by which
 # stack does the actual Qwen generation, so it does not need rebuilding --
 # this script just reads its output and generates.
 #
 # Usage:
-#   python rag/generate_rag_mlx.py
-#   python rag/generate_rag_mlx.py --prompts-path rag/data/rag_prompts.json \
-#       --output rag/data/qwen_rag_mlx_results.json
+#   python -m nl2mongo.rag.generate_rag_mlx
+#   python -m nl2mongo.rag.generate_rag_mlx --prompts-path results/current/rag_vote/rag_prompts.json \
+#       --output results/old/rag_stale_prompts/qwen_rag_mlx_results.json
 #
 # Self-consistency (k samples at T > 0, confidence = fraction agreeing with
 # the modal answer -- see run_samples() for why this is worth having next to
 # mean logprob). ALWAYS write this to its own --output: a crash mid-sampling
 # must not be able to damage the canonical greedy results file.
-#   python rag/generate_rag_mlx.py --samples 5 --temp 0.7 \
-#       --output rag/data/qwen_rag_mlx_selfconsistency_k5.json
+#   python -m nl2mongo.rag.generate_rag_mlx --samples 5 --temp 0.7 \
+#       --output results/current/rag_vote/qwen_rag_mlx_selfconsistency_k5.json
 #
 # Resumable, same convention as generate_baseline_mlx.py: if --output
 # already exists, ids already present are skipped and generation picks up
@@ -42,12 +42,12 @@
 # tail -- averaging over that tail would produce a "confidence" describing
 # text that was thrown away. See spot_check.clean_with_logprobs.
 #
-# Output feeds rag/score_rerank_arms.py: add the arm to its ARMS dict
-# (label -> this --output filename), then `python rag/score_rerank_arms.py
+# Output feeds src/nl2mongo/rag/score_rerank_arms.py: add the arm to its ARMS dict
+# (label -> this --output filename), then `python -m nl2mongo.rag.score_rerank_arms
 # <label>`. It normalizes to qwen_rag_<label>_normalized.json and scores to
 # qwen_rag_<label>_execution_results.json -- per-arm names, nothing shared.
 #
-# DON'T use the old `normalize.py <out> rag/data/qwen_rag_mlx_normalized.json`
+# DON'T use the old `normalize.py <out> results/old/rag_stale_prompts/qwen_rag_mlx_normalized.json`
 # + `score_rag.py 10 ...` pair for a new arm. Both targets are committed
 # artifacts of earlier runs (and score_rag.py's execution output is the no-FK
 # case file, qwen_rag_execution_results_mlx.json), so every new arm would
@@ -310,8 +310,8 @@ def main():
     log.info("Wrote run manifest -> %s", manifest_file)
     # Per-arm names only -- see the header note for why the old hint here was
     # a trap (it overwrote committed artifacts for every arm that followed it).
-    log.info("Next: add '<label>': '%s' to ARMS in rag/score_rerank_arms.py, "
-             "then: python rag/score_rerank_arms.py <label>", output_path.name)
+    log.info("Next: add '<label>': '%s' to ARMS in src/nl2mongo/rag/score_rerank_arms.py, "
+             "then: python -m nl2mongo.rag.score_rerank_arms <label>", output_path.name)
 
 
 if __name__ == "__main__":

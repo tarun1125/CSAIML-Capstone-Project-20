@@ -1,5 +1,7 @@
 # Engineering Dossier — NL to MongoDB Query Generation
 
+> **Paths on this page are from before the December 2026 move.** `src/nl2mongo/moved_files.csv` lists the new places of data and result files. To see the code as it was described, open commit `385762d`.
+
 **Scope and evidence standard.** This dossier describes the checked-in project as inspected on 2026-12-09. “Verified from source” means the behavior is directly visible in code or repository artifacts; it does not mean the application was run during this review. Tests, cloud resources, service credentials, and live database state were not exercised. Repository documentation and recorded outputs are identified as such, not treated as proof of current external state. No source code or existing documents were modified for this analysis.
 
 For function-by-function control paths, configuration behavior, edge cases and component inspection status, see the companion [Component-Level Implementation Trace](COMPONENT_IMPLEMENTATION_TRACE.md).

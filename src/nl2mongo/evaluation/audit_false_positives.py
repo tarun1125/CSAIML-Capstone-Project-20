@@ -42,8 +42,8 @@
 # model simply didn't project _id away).
 #
 # Usage:
-#   python evaluation/audit_false_positives.py
-#   python evaluation/audit_false_positives.py --csv outputs/false_positive_audit.csv
+#   python -m nl2mongo.evaluation.audit_false_positives
+#   python -m nl2mongo.evaluation.audit_false_positives --csv results/current/checks/false_positive_audit.csv
 
 import argparse
 import ast

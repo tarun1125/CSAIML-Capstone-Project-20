@@ -1,4 +1,4 @@
-# One Azure OpenAI call, shared by the batch generator (rag/generate_rag_aoai.py)
+# One Azure OpenAI call, shared by the batch generator (src/nl2mongo/rag/generate_rag_aoai.py)
 # and the deployed service (apps/service/pipeline.py), so a served answer is produced
 # by exactly the call that produced the G1 numbers: same message split, same
 # decoding parameters, same clean().

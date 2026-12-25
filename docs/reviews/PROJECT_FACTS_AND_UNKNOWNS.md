@@ -1,5 +1,7 @@
 # Project Facts and Unknowns
 
+> **Paths on this page are from before the December 2026 move.** `src/nl2mongo/moved_files.csv` lists the new places of data and result files. To see the code as it was described, open commit `385762d`.
+
 **Review date:** 2026-12-09  
 **Evidence basis:** checked-in source, tests and recorded artifacts. No tests, model calls, database queries, deployment commands or live cloud checks were run for this review. No personal contribution is attributed.
 

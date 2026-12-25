@@ -24,13 +24,13 @@
 #      difference between baseline and RAG prompts is retrieved content --
 #      few-shot examples + one database's schema -- not prompt template
 #      drift. Output format is unchanged too: a raw PyMongo expression
-#      string, so the existing evaluation/execute_queries.py scoring path
+#      string, so the existing src/nl2mongo/evaluation/execute_queries.py scoring path
 #      (safe_eval_query / to_json_safe / results_match) works on RAG's
 #      output with zero changes.
 #
 # Runs entirely locally (CPU, no Atlas connection, no GPU). Generation is a
-# separate step (rag/generate_rag_mlx.py) that reads this script's output
-# (rag/data/rag_prompts.json) directly.
+# separate step (src/nl2mongo/rag/generate_rag_mlx.py) that reads this script's output
+# (results/current/rag_vote/rag_prompts.json) directly.
 #
 # TOP_K is overridable from the command line for a controlled K-sweep
 # (K=3 vs K=5 vs K=10, same 61-case test split, same gold, same scoring
@@ -38,11 +38,11 @@
 # across three separate dataset sizes (3 -> 5 -> 10), which confounded
 # "more examples" with "bigger pool, bigger test set." Comparing K on a
 # fixed split needed this to be a parameter, not a constant:
-#   python rag/build_prompts.py         # TOP_K=10 (default, unchanged
+#   python -m nl2mongo.rag.build_prompts         # TOP_K=10 (default, unchanged
 #                                        # behavior -- still writes
 #                                        # rag_prompts.json)
-#   python rag/build_prompts.py 3       # writes rag_prompts_k3.json
-#   python rag/build_prompts.py 5       # writes rag_prompts_k5.json
+#   python -m nl2mongo.rag.build_prompts 3       # writes rag_prompts_k3.json
+#   python -m nl2mongo.rag.build_prompts 5       # writes rag_prompts_k5.json
 # K=10's output filename is deliberately left as the original
 # rag_prompts.json (not rag_prompts_k10.json) so nothing already reading
 # that default filename (score_rag.py's diagnostic, the RAG notebook)
@@ -64,7 +64,7 @@ from pathlib import Path
 # model(**enc); `import torch` then faiss -> clean run, correct results.
 #
 # This script used to import faiss first (alphabetical), so `python
-# rag/build_prompts.py 10` -- step 3 of the README's "Reproducing a full run"
+# src/nl2mongo/rag/build_prompts.py 10` -- step 3 of the README's "Reproducing a full run"
 # -- died silently right after "Embedder ready.", before the first prompt was
 # built. It is the likeliest reason rag_prompts.json and the RAG results
 # committed alongside it drifted out of sync (see this repo's run manifests).
@@ -90,8 +90,8 @@ log = logging.getLogger("rag.build_prompts")
 # Reranking experiment (docs/EXPERIMENT-reranking.md §5): an optional
 # `--rerank <file> <label>` pair, stripped out of argv BEFORE the positional
 # parsing below so every existing invocation keeps working byte-identically.
-# The file is rag/data/reranked_neighbors_<arm>.json, written by
-# rag/eval_retrieval.py --emit-neighbors: {case_id: [exemplar_id, ...]} in
+# The file is results/comparisons/retrieval/reranked_neighbors_<arm>.json, written by
+# src/nl2mongo/rag/eval_retrieval.py --emit-neighbors: {case_id: [exemplar_id, ...]} in
 # reranked order. Everything downstream of neighbour selection -- majority
 # vote, schema block, prompt header, rules -- is untouched, which is the whole
 # point: the ONLY variable between the baseline and a rerank arm is the
@@ -122,7 +122,7 @@ def parse_args(argv: list[str]) -> dict:
 
     This used to run at MODULE LEVEL, so merely importing this file parsed the
     importer's own sys.argv: `TOP_K = int(sys.argv[1])` raised ValueError under
-    `uvicorn service.app:app`, and rag/eval_retrieval.py had to copy
+    `uvicorn --app-dir apps service.app:app`, and src/nl2mongo/rag/eval_retrieval.py had to copy
     majority_vote_database() rather than import it. Same flags, same order of
     stripping, same defaults -- only moved behind main()."""
     argv = list(argv)
@@ -160,8 +160,8 @@ def parse_args(argv: list[str]) -> dict:
 
     top_k = int(argv[0]) if len(argv) > 0 else 10
     # 2026-08-28, Finding 5 A/B test (MLX-adapted -- see docs/finding5_ab_test_guide.md):
-    #   python rag/build_prompts.py 10        # FK annotations included (default, current behavior)
-    #   python rag/build_prompts.py 10 nofk   # FK annotations omitted -- reproduces the pre-Finding-5 prompt
+    #   python -m nl2mongo.rag.build_prompts 10        # FK annotations included (default, current behavior)
+    #   python -m nl2mongo.rag.build_prompts 10 nofk   # FK annotations omitted -- reproduces the pre-Finding-5 prompt
     include_fk = not (len(argv) > 1 and argv[1].lower() == "nofk")
 
     return {
@@ -296,7 +296,7 @@ def render_numeric_string_note(db_name: str) -> str:
 # a wrong-but-plausible answer) -- not done, flagged as a real follow-up if
 # this confusion turns out to matter more than documenting it here. The
 # college_1/college_2/college_3 batch-collision bug (see
-# fine_tuning/prepare_data_23db.py's COLLISION_GROUPS) is a DIFFERENT root
+# src/nl2mongo/fine_tuning/prepare_data_23db.py's COLLISION_GROUPS) is a DIFFERENT root
 # cause even though it looks similar on the surface -- that one is a
 # fine-tuning batch-composition bug with a clean, low-risk fix (never put
 # same-domain databases in one training batch); this one is a RAG
@@ -310,7 +310,7 @@ def render_numeric_string_note(db_name: str) -> str:
 # database that lost the vote outright. This looks exactly like an
 # off-by-one bug, and the tempting "fix" is to restrict the tie-break to
 # the tied set. That fix was evaluated and REJECTED; the behavior below is
-# intentional and is kept. Reproduce with `python rag/analyze_vote_policies.py`:
+# intentional and is kept. Reproduce with `python -m nl2mongo.rag.analyze_vote_policies`:
 #
 #   current (rank-1 wins outright)   258/304 = 0.8487   <- kept
 #   restricted to the tied set       255/304 = 0.8388
@@ -390,7 +390,7 @@ def majority_vote_database(neighbor_dbs: list[str]) -> str:
     if len(tied) == 1:
         return tied[0]
     # Tie -> rank-1 wins outright, tied set or not. Rationale in the block
-    # comment above; evidence via `python rag/analyze_vote_policies.py`.
+    # comment above; evidence via `python -m nl2mongo.rag.analyze_vote_policies`.
     return neighbor_dbs[0]
 
 

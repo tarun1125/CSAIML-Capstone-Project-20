@@ -2,7 +2,7 @@
 
 Extracted this session to close a real DRY gap flagged in the project's own
 code-smell audit: `load_env_file()` was duplicated verbatim in
-`evaluation/execute_queries.py` and `atlas_verify_and_load.py`, and their two
+`src/nl2mongo/evaluation/execute_queries.py` and `atlas_verify_and_load.py`, and their two
 `connect()` implementations had quietly diverged -- `atlas_verify_and_load.py`
 had a connection timeout and password-masked logging, `execute_queries.py`
 had neither (a bad/unreachable URI would hang on the driver's ~30s default
@@ -17,7 +17,7 @@ audit separately flagged that no executed query anywhere had a time cap, so a
 $lookup, aggregate() with no $limit) could hang an unattended batch-scoring
 run indefinitely. A per-query `maxTimeMS` would be the precise fix, but this
 codebase `eval()`s an arbitrary model-generated PyMongo expression (see
-`evaluation/execute_queries.py`'s `safe_eval_query`) -- there's no single
+`src/nl2mongo/evaluation/execute_queries.py`'s `safe_eval_query`) -- there's no single
 call site to attach `.max_time_ms()` to before the cursor is already
 materialized. `socketTimeoutMS` at the connection level is the coarser but
 correct-here alternative: it caps any single socket operation, including a

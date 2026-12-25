@@ -14,8 +14,8 @@ model inference for Q&A.
   module docstring for exact source file paths and why one originally
   shortlisted example (`spider-chinook_1-13`) was dropped after re-checking.
 - `live_inference.py` — optional live model-calling wrapper. Reuses the
-  repo's own prompt-building and generation code (rag/build_prompts.py,
-  generate_baseline_mlx.py, fine_tuning/spot_check.py, evaluation/execute_queries.py)
+  repo's own prompt-building and generation code (src/nl2mongo/rag/build_prompts.py,
+  generate_baseline_mlx.py, src/nl2mongo/fine_tuning/spot_check.py, src/nl2mongo/evaluation/execute_queries.py)
   rather than reimplementing any of it, so a live answer is produced by the
   same code path that generated the reported benchmark numbers.
 - `app.py` — the Streamlit app itself: Baseline / RAG / Fine-Tuned / Compare
@@ -69,10 +69,10 @@ specific baseline/RAG/fine-tuned pass-fail combinations (see each
 example's `pattern` field), then every field was re-extracted directly
 from:
 
-- `rag/data/qwen_baseline_testslice_execution_results_mlx.json`
-- `rag/data/qwen_rag_execution_results_mlx.json`
-- `data/finetuned_full304_23db_1000iter_execution_results.json`
-- `data/gold_results.json`
+- `results/current/baseline/qwen_baseline_testslice_execution_results_mlx.json`
+- `results/comparisons/rag_no_foreign_keys/qwen_rag_execution_results_mlx.json`
+- `results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_execution_results.json`
+- `data/questions/gold_results.json`
 
 by joining on each case's `id` field and pulling `query` / `status` /
 `result` / `execution_accuracy` verbatim — nothing was hand-typed. If the

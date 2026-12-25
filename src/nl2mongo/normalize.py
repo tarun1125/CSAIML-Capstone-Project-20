@@ -10,13 +10,13 @@ import sys
 # touched the defaults without updating the words above it). Pass two paths
 # on the command line to reuse this script for any other arm instead of
 # duplicating the whole file, e.g.:
-#   python normalize.py data/qwen_results.json data/qwen_normalized.json
+#   python -m nl2mongo.normalize data/qwen_results.json results/old/claude_vs_qwen_305_questions/qwen_normalized.json
 INPUT = sys.argv[1] if len(sys.argv) > 1 else "results/old/claude_vs_qwen_305_questions/claude_baseline_results.json"
 OUTPUT = sys.argv[2] if len(sys.argv) > 2 else "results/old/claude_vs_qwen_305_questions/claude_normalized.json"
 
 # Qwen was trained mostly on MongoDB-shell/JS-flavored docs, not PyMongo's
 # Python API, and it shows up as two confirmed, recurring dialect habits
-# that evaluation/execute_queries.py's safety check correctly rejects (it's
+# that src/nl2mongo/evaluation/execute_queries.py's safety check correctly rejects (it's
 # not wrong to reject them -- `null` isn't a Python name and `.countDocuments`
 # isn't a real PyMongo method):
 #   - bare JSON `null`/`true`/`false` where Python needs `None`/`True`/`False`

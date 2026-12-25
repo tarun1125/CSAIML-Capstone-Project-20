@@ -33,9 +33,9 @@
 #   published with that class.
 #
 # Usage:
-#   python rag/rerank.py                 # question-only arm, N=50
-#   python rag/rerank.py --include-query # question + normalized_query arm
-#   python rag/rerank.py --top-n 50 --batch-size 64
+#   python -m nl2mongo.rag.rerank                 # question-only arm, N=50
+#   python -m nl2mongo.rag.rerank --include-query # question + normalized_query arm
+#   python -m nl2mongo.rag.rerank --top-n 50 --batch-size 64
 
 import argparse
 import json
@@ -156,8 +156,8 @@ def build_candidates(top_n: int = DEFAULT_TOP_N, retriever=None) -> tuple[list[d
     both arms and by the baseline, so every arm reranks the SAME candidate set
     -- the only variable is the ordering.
 
-    `retriever` (rag/retrievers.py) defaults to FAISS, which reproduces the
-    original inline search exactly. rag/eval_retriever.py passes an Azure one
+    `retriever` (src/nl2mongo/rag/retrievers.py) defaults to FAISS, which reproduces the
+    original inline search exactly. src/nl2mongo/rag/eval_retriever.py passes an Azure one
     to get ranking metrics for the Azure arms from this same code path."""
     if retriever is None:
         retriever = FaissRetriever()
@@ -177,7 +177,7 @@ def build_candidates(top_n: int = DEFAULT_TOP_N, retriever=None) -> tuple[list[d
 def rerank_all(include_query: bool, top_n: int = DEFAULT_TOP_N, batch_size: int = 64) -> dict:
     """Score every (case, candidate) pair for one arm and cache the result.
 
-    304 x 50 = 15,200 pairs. Cached to rag/data/rerank_scores.json so that
+    304 x 50 = 15,200 pairs. Cached to results/comparisons/retrieval/rerank_scores.json so that
     re-running the metrics -- which is the thing you actually iterate on --
     never re-runs the model.
     """

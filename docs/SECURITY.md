@@ -1,12 +1,12 @@
 # Security
 
-**The main danger:** a model writes code, and we run it with Python's `eval()` against a real database (`evaluation/execute_queries.py:280-284`, `service/pipeline.py:145`). Most controls exist because of this.
+**The main danger:** a model writes code, and we run it with Python's `eval()` against a real database (`src/nl2mongo/evaluation/execute_queries.py:279-283`, `apps/service/pipeline.py:140`). Most controls exist because of this.
 
 ## What we protect
 
 | Asset | Where it lives |
 |---|---|
-| The Atlas database and its login | `atlas-credentials.env`, described in code as holding the **admin** login (`atlas_env.py:86-89`) |
+| The Atlas database and its login | `atlas-credentials.env`, described in code as holding the **admin** login (`src/nl2mongo/atlas_env.py:86-89`) |
 | Azure and Hugging Face keys | `azure.env`, `atlas-credentials.env`; neither is in git (`.gitignore:1-5`) |
 | The computer that runs `eval()` | The demo or benchmark machine, or the service container |
 | Trust in the results | Frozen files listed in `CLAUDE.md` |
@@ -16,25 +16,25 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 
 ## Controls in place
 
-**Every generated query,** in all three entry points, passes one check first (`evaluation/execute_queries.py:239-277`). **It has had holes before (risk 1), so do not treat it as a guarantee.** It:
+**Every generated query,** in all three entry points, passes one check first (`src/nl2mongo/evaluation/execute_queries.py:238-276`). **It has had holes before (risk 1), so do not treat it as a guarantee.** It:
 
-- allows only listed read methods and names (`:50-58`, `:252-260`)
-- allows only the syntax that saved queries use, and only direct calls (`:201-236`)
-- blocks write stages and server-side JavaScript inside a query at any depth (`:98-150`)
-- blocks routes to other databases (`:188`) and arithmetic that could freeze the machine (`:194`)
-- rejects what it cannot read, such as computed operator names (`:101-150`)
+- allows only listed read methods and names (`:49-57`, `:251-259`)
+- allows only the syntax that saved queries use, and only direct calls (`:200-235`)
+- blocks write stages and server-side JavaScript inside a query at any depth (`:97-149`)
+- blocks routes to other databases (`:187`) and arithmetic that could freeze the machine (`:193`)
+- rejects what it cannot read, such as computed operator names (`:100-149`)
 
 `tests/test_query_safety.py` covers these with 79 tests.
 
-**The API service adds** (`service/app.py`, `service/pipeline.py`):
+**The API service adds** (`apps/service/app.py`, `apps/service/pipeline.py`):
 
-- an API key, and it will not start without one (`service/app.py:87-89`, `:121`)
-- a 500-character question limit, and 10 requests a minute per caller (`service/app.py:90-91`, `:123-126`)
-- a list of 23 allowed databases; an empty list stops startup (`service/pipeline.py:103-107`)
-- `eval()` without Python's built-in functions (`service/pipeline.py:145-148`)
-- logs that hold a fingerprint of the question, not its text (`service/app.py:129-133`)
+- an API key, and it will not start without one (`apps/service/app.py:87-89`, `:121`)
+- a 500-character question limit, and 10 requests a minute per caller (`apps/service/app.py:90-91`, `:123-126`)
+- a list of 23 allowed databases; an empty list stops startup (`apps/service/pipeline.py:98-102`)
+- `eval()` without Python's built-in functions (`apps/service/pipeline.py:140-143`)
+- logs that hold a fingerprint of the question, not its text (`apps/service/app.py:129-133`)
 
-**The deployed version also had** a read-only database user, one allowed client IP, one fixed outgoing IP and keys held in Key Vault (`README.md:520-532`). These were settings in Azure and Atlas. They no longer exist (`docs/AZURE-PLAN.md:613-614`), so a new deployment must set them up again.
+**The deployed version also had** a read-only database user, one allowed client IP, one fixed outgoing IP and keys held in Key Vault (`README.md:557-569`). These were settings in Azure and Atlas. They no longer exist (`docs/AZURE-PLAN.md:613-614`), so a new deployment must set them up again.
 
 **Every pull request** runs the checks in `scripts/verify.py`, including a scan for known key formats. That job can only read the code, holds no keys and deploys nothing (`.github/workflows/verify.yml`). It cannot block a merge until the owner makes it required on GitHub.
 
@@ -42,33 +42,33 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 
 | # | Risk | What limits it | Gap |
 |---|---|---|---|
-| 1 | **A generated query writes to or deletes data** | The check. Until 2026-12-25 it missed write methods that were not called directly; that is fixed and tested (`evaluation/execute_queries.py:208-236`). A read-only database user, when deployed | **Local runs use the login described as admin**, so the check is the only barrier (`atlas_env.py:86-94`). This was not the first hole found in it (`README.md:688-698`), so assume there may be more |
-| 2 | Pipeline steps outside the approved list get through | Writes and JavaScript are still blocked at any depth | The step list is only checked on a plainly written, top-level pipeline. `$currentOp` nested in `$facet` passed on 2026-12-25 (`evaluation/execute_queries.py:153-175`) |
-| 3 | A huge result fills memory | 50-row limit in the service | A plain outer `list(...)` is removed first, but a nested one, such as inside `sorted()`, loads everything before the limit applies (`service/pipeline.py:67-79`, `:135`). Benchmark and demo have no limit |
-| 4 | A slow query ties up the database | Time limits: 60 s locally, 15 s in the service (`atlas_env.py:37`, `service/pipeline.py:183`) | No limit on the database side (`atlas_env.py:14-25`) |
-| 5 | Someone else on the network uses the demo | Allowed-database list (`demo_ui/live_inference.py:354-362`); running queries is off by default in the live tab | The demo has no login and listens on every network interface by default (`demo_ui/live_inference.py:350-353`). In the Azure tab, running queries is **on** by default (`demo_ui/app.py:237`) |
-| 6 | A caller avoids the rate limit | API key; one allowed IP when deployed | The limiter trusts an address header that a caller may be able to set (`service/app.py:79-82`), and is marked a placeholder (`:42-48`) |
-| 7 | Error text reveals internals | Cut to 300 characters | Database errors go back to the caller (`service/pipeline.py:152-153`) |
-| 8 | Questions end up in logs | The service stores a fingerprint only | The demo logs up to 80 characters of each question (`demo_ui/live_inference.py:158`) |
-| 9 | Data is wiped by a command | — | `atlas_verify_and_load.py --load --force` empties each collection before reloading it (`:79-85`) |
+| 1 | **A generated query writes to or deletes data** | The check. Until 2026-12-25 it missed write methods that were not called directly; that is fixed and tested (`src/nl2mongo/evaluation/execute_queries.py:207-235`). A read-only database user, when deployed | **Local runs use the login described as admin**, so the check is the only barrier (`src/nl2mongo/atlas_env.py:86-94`). This was not the first hole found in it (`README.md:725-735`), so assume there may be more |
+| 2 | Pipeline steps outside the approved list get through | Writes and JavaScript are still blocked at any depth | The step list is only checked on a plainly written, top-level pipeline. `$currentOp` nested in `$facet` passed on 2026-12-25 (`src/nl2mongo/evaluation/execute_queries.py:152-174`) |
+| 3 | A huge result fills memory | 50-row limit in the service | A plain outer `list(...)` is removed first, but a nested one, such as inside `sorted()`, loads everything before the limit applies (`apps/service/pipeline.py:62-74`, `:130`). Benchmark and demo have no limit |
+| 4 | A slow query ties up the database | Time limits: 60 s locally, 15 s in the service (`src/nl2mongo/atlas_env.py:37`, `apps/service/pipeline.py:178`) | No limit on the database side (`src/nl2mongo/atlas_env.py:14-25`) |
+| 5 | Someone else on the network uses the demo | Allowed-database list (`apps/demo/live_inference.py:353-361`); running queries is off by default in the live tab | The demo has no login and listens on every network interface by default (`apps/demo/live_inference.py:349-352`). In the Azure tab, running queries is **on** by default (`apps/demo/app.py:237`) |
+| 6 | A caller avoids the rate limit | API key; one allowed IP when deployed | The limiter trusts an address header that a caller may be able to set (`apps/service/app.py:79-82`), and is marked a placeholder (`:42-48`) |
+| 7 | Error text reveals internals | Cut to 300 characters | Database errors go back to the caller (`apps/service/pipeline.py:147-148`) |
+| 8 | Questions end up in logs | The service stores a fingerprint only | The demo logs up to 80 characters of each question (`apps/demo/live_inference.py:157`) |
+| 9 | Data is wiped by a command | — | `atlas_verify_and_load.py --load --force` empties each collection before reloading it (`:76-82`) |
 | 10 | Results are overwritten by accident | Git history, and a check that fails if a frozen file changes (`scripts/frozen.sha256`) | Several scripts write to committed files by default (`CLAUDE.md`) |
-| 11 | A changed package breaks or attacks the setup | The service pins its versions (`service/requirements.txt`). The checks also verify each package's hash (`requirements-verify.txt`) | `requirements.txt` mostly does not |
+| 11 | A changed package breaks or attacks the setup | The service pins its versions (`apps/service/requirements.txt`). The checks also verify each package's hash (`requirements-verify.txt`) | `requirements.txt` mostly does not |
 
 ## Risks we accept
 
 Recorded in the repo:
 
-- **A connection time limit instead of a per-query one.** Called "a deliberate tradeoff" (`atlas_env.py:14-25`).
+- **A connection time limit instead of a per-query one.** Called "a deliberate tradeoff" (`src/nl2mongo/atlas_env.py:14-25`).
 - **The deployed database user could read every database, not only the 23.** Narrowing it was called optional (`docs/AZURE-PLAN.md:419-420`).
 - **A simple rate limiter until a better one is written** (`docs/AZURE-PLAN.md:423-424`).
-- **The check is not a full sandbox** (`evaluation/execute_queries.py:43-47`).
+- **The check is not a full sandbox** (`src/nl2mongo/evaluation/execute_queries.py:42-46`).
 
 **Not decided:** risks 1, 2, 3, 5, 6, 7 and 8. No file shows the owner accepting them.
 
 ## Checked on 2026-12-25
 
 - The current keys and passwords in `azure.env` and `atlas-credentials.env` do not appear anywhere in git history.
-- Some Azure identifiers are public: an Application Insights connection string (`results/azure_smoke.manifest.json`), the service's old outgoing IP (`docs/AZURE-PLAN.md:413`) and resource names (`docs/AZURE-PLAN.md:3`). The plan says those resources were deleted, so the risk looks low.
+- Some Azure identifiers are public: an Application Insights connection string (`results/current/hosted_service/azure_smoke.manifest.json`), the service's old outgoing IP (`docs/AZURE-PLAN.md:413`) and resource names (`docs/AZURE-PLAN.md:3`). The plan says those resources were deleted, so the risk looks low.
 - `main` has no branch protection on GitHub, so rule 2 in `CLAUDE.md` relies on people and agents following it.
 
 ## If a key leaks

@@ -1,10 +1,10 @@
 # Scores the RAG arm against gold, AND -- this is the part that matters for
 # a fair comparison -- re-scores the ORIGINAL baseline Qwen run restricted
 # to the SAME held-out test ids RAG was evaluated on (however many that is
-# for the current split -- rag/build_split.py's TEST_FRACTION decides that,
+# for the current split -- src/nl2mongo/rag/build_split.py's TEST_FRACTION decides that,
 # not this script).
 #
-# Why re-slice the baseline at all: outputs/execution_scores.csv already
+# Why re-slice the baseline at all: results/old/claude_vs_qwen_305_questions/execution_scores.csv already
 # has a Qwen number, but that was computed over the FULL golden set --
 # including the cases that are now the few-shot pool RAG retrieves from.
 # Comparing RAG's test-slice score against a full-set baseline number would
@@ -12,34 +12,34 @@
 # This script produces the one number that actually answers "did retrieval
 # help": baseline-on-the-test-slice vs RAG-on-the-test-slice, same ids, same
 # gold, same scoring code (imports safe_eval_query / to_json_safe /
-# results_match / run_model from evaluation/execute_queries.py unchanged --
+# results_match / run_model from src/nl2mongo/evaluation/execute_queries.py unchanged --
 # no second scoring implementation to maintain or trust).
 #
 # Needs a real Atlas connection -- run this locally (same as
 # execute_gold.py / execute_queries.py), not through a sandboxed tool
 # environment with no route to Atlas.
 #
-# Usage (after normalize.py has produced rag/data/qwen_rag_normalized.json):
-#   python rag/score_rag.py          # K=10 (default), matches build_prompts.py's
+# Usage (after normalize.py has produced results/old/first_61_questions/qwen_rag_normalized.json):
+#   python -m nl2mongo.rag.score_rag          # K=10 (default), matches build_prompts.py's
 #                                     # own unsuffixed-by-default convention --
 #                                     # reads rag_prompts.json / qwen_rag_normalized.json,
 #                                     # writes rag_vs_baseline_scores.csv
-#   python rag/score_rag.py 3        # K=3 sweep -- reads rag_prompts_k3.json /
+#   python -m nl2mongo.rag.score_rag 3        # K=3 sweep -- reads rag_prompts_k3.json /
 #                                     # qwen_rag_normalized_k3.json, writes
 #                                     # rag_vs_baseline_scores_k3.csv
-#   python rag/score_rag.py 5        # same, for K=5
+#   python -m nl2mongo.rag.score_rag 5        # same, for K=5
 # The K suffix only touches RAG-specific filenames (prompts/normalized/
 # execution-results/summary) -- the baseline test-slice re-score doesn't
 # depend on K at all (same 61/304 ids regardless of how many few-shot
 # examples RAG used), so it's recomputed fresh each run rather than K-suffixed.
 #
 # MLX-unification addition (see generate_baseline_mlx.py /
-# rag/generate_rag_mlx.py at the repo root/rag/ -- Tarun's call to stop
+# src/nl2mongo/rag/generate_rag_mlx.py at the repo root/rag/ -- Tarun's call to stop
 # comparing arms generated on different serving stacks): two more OPTIONAL
 # positional args let this same scoring code run against the new
 # MLX-generated files instead of the historical Colab/HF ones, without
 # touching the default (zero-arg) behavior at all --
-#   python rag/score_rag.py 10 data/qwen_baseline_mlx_testslice_normalized.json rag/data/qwen_rag_mlx_normalized.json
+#   python -m nl2mongo.rag.score_rag 10 results/current/baseline/qwen_baseline_mlx_testslice_normalized.json results/old/rag_stale_prompts/qwen_rag_mlx_normalized.json
 # When either override is given, this run's own output files get an
 # "_mlx" marker (baseline_slice/execution-results/summary CSV) so it never
 # silently overwrites the historical Colab-era files sitting at the
@@ -75,11 +75,11 @@ def main():
     if not rag_normalized_file.exists():
         raise RuntimeError(
             f"{rag_normalized_file} not found. Run, in order: "
-            f"1) python rag/build_prompts.py{' ' + TOP_K_ARG if TOP_K_ARG else ''} "
+            f"1) python -m nl2mongo.rag.build_prompts{' ' + TOP_K_ARG if TOP_K_ARG else ''} "
             f"(produces {rag_prompts_file.name}) "
-            f"2) generation (rag/generate_rag_mlx.py, or the Colab RAG inference "
+            f"2) generation (src/nl2mongo/rag/generate_rag_mlx.py, or the Colab RAG inference "
             f"notebook), pointed at {rag_prompts_file.name} "
-            f"3) python normalize.py <results file> {rag_normalized_file}"
+            f"3) python -m nl2mongo.normalize <results file> {rag_normalized_file}"
         )
 
     # Baseline: either the historical full-golden-set file, sliced down to

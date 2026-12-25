@@ -1,5 +1,7 @@
 # Component-Level Implementation Trace
 
+> **Paths on this page are from before the December 2026 move.** `src/nl2mongo/moved_files.csv` lists the new places of data and result files. To see the code as it was described, open commit `385762d`.
+
 **Review date:** 2026-12-09  
 **Purpose:** implementation-level companion to [the Engineering Dossier](ENGINEERING_DOSSIER.md). This document traces the important code paths, contracts, state and failures without repeating the full HLD. Source files were inspected; tests and external services were not executed. No code was changed.
 

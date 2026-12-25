@@ -1,4 +1,4 @@
-# Tests for the retrieval seam (rag/retrievers.py) and how build_prompts.py
+# Tests for the retrieval seam (src/nl2mongo/rag/retrievers.py) and how build_prompts.py
 # names and configures a run (docs/AZURE-PLAN.md, Phase 1).
 #
 # The parity gate -- rebuild rag_prompts.json and friends and compare bytes --
@@ -15,12 +15,12 @@ import pytest
 
 
 # IMPORT ORDER: build_prompts pulls in embed_utils (torch) before anything
-# constructs a FaissRetriever (faiss). See rag/build_prompts.py.
+# constructs a FaissRetriever (faiss). See src/nl2mongo/rag/build_prompts.py.
 from nl2mongo.rag.build_prompts import output_name, parse_args  # noqa: E402
 from nl2mongo.rag.retrievers import FaissRetriever, load_azure_settings, retriever_label  # noqa: E402
 
 
-# Every invocation that has produced a committed rag/data/rag_prompts*.json,
+# Every invocation that has produced a committed rag_prompts*.json,
 # with the name it must keep.
 @pytest.mark.parametrize("argv, name", [
     ([], "rag_prompts.json"),

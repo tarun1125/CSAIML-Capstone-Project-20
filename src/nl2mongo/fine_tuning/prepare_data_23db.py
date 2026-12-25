@@ -1,6 +1,6 @@
 # Fine-tuning data prep for a SECOND LoRA adapter -- trained on all 23
 # databases, not just the original 6. Deliberately a separate script from
-# fine_tuning/prepare_data.py (untouched, still produces the original
+# src/nl2mongo/fine_tuning/prepare_data.py (untouched, still produces the original
 # 6-database adapter at fine_tuning/adapters) -- this one writes to its own
 # output directory (fine_tuning/data_23db/) and is meant to be paired with
 # a new adapter path (fine_tuning/adapters_23db, see lora_config_23db.yaml)
@@ -53,9 +53,9 @@
 # -- reading the literal recorded prompt text removes that risk entirely,
 # not just makes it unlikely.
 #
-# Source of truth: rag/data/rag_fewshot_pool.json (1,213 cases, 23
+# Source of truth: data/questions/rag_fewshot_pool.json (1,213 cases, 23
 # databases) -- the SAME pool the RAG arm's FAISS index and the original
-# 6-db fine-tuning both draw from. rag/data/rag_test.json (304 cases) is
+# 6-db fine-tuning both draw from. data/questions/rag_test.json (304 cases) is
 # NEVER read as training material -- same two leakage checks as the
 # original prepare_data.py (id overlap, then question-text overlap).
 #
@@ -77,7 +77,7 @@ from nl2mongo.generate_baseline_mlx import build_full_schema_system_prompt  # no
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("fine_tuning.prepare_data_23db")
 
-RANDOM_STATE = 42          # same seed convention as rag/build_split.py / prepare_data.py
+RANDOM_STATE = 42          # same seed convention as src/nl2mongo/rag/build_split.py / prepare_data.py
 VALID_FRACTION = 0.10      # same fraction as the original 6-db prep
 
 # Databases per batch. Verified this session by actually running this
@@ -104,7 +104,7 @@ RECOMMENDED_MIN_MAX_SEQ_LENGTH = 4096
 # conventions (college_1 uses UPPERCASE collections/fields, college_2 uses
 # lowercase, college_3 uses TitleCase; chinook_1 and store_1 are confirmed
 # byte-identical underlying data under two different labels -- see
-# rag/data/rag_fewshot_pool.json's chinook_1/store_1 entries). Verified
+# data/questions/rag_fewshot_pool.json's chinook_1/store_1 entries). Verified
 # directly against the 304-case scored output: this one batch scored 8/79
 # (10.1%) vs 55/225 (24.4%) for every other, non-colliding batch -- the
 # model was borrowing a same-batch sibling's collection/field names, every

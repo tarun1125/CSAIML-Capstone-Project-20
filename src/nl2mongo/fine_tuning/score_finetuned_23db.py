@@ -1,11 +1,11 @@
 # Scores the 23-db-trained fine-tuned adapter's full-304 run against gold.
-# Reuses connect()/run_model() from evaluation/execute_queries.py unchanged
-# (same pattern rag/score_rag.py and fine_tuning/score_finetuned_304.py both
+# Reuses connect()/run_model() from src/nl2mongo/evaluation/execute_queries.py unchanged
+# (same pattern src/nl2mongo/rag/score_rag.py and src/nl2mongo/fine_tuning/score_finetuned_304.py both
 # already use). Unlike score_finetuned_304.py (the 6-db adapter's
 # generalization-test scorer), there's no in-scope/out-of-scope split
 # needed here -- this adapter was trained on all 23 databases, so all 304
 # results are one fair, directly comparable population. Reports a single
-# accuracy number, same style as rag/score_rag.py's own output, so it slots
+# accuracy number, same style as src/nl2mongo/rag/score_rag.py's own output, so it slots
 # directly next to the baseline/RAG/6-db-fine-tuned numbers for the final
 # 4-way (or now 5-arm, counting both fine-tuned variants) comparison.
 #
@@ -13,9 +13,9 @@
 # sandboxed tool environment with no route to Atlas.
 #
 # Usage (after generate_predictions_23db.py -> normalize.py have produced
-# data/finetuned_full304_23db_normalized.json):
-#   python fine_tuning/score_finetuned_23db.py
-#   python fine_tuning/score_finetuned_23db.py --normalized-path data/finetuned_full304_23db_normalized.json
+# results/old/finetuned_200_steps/finetuned_full304_23db_normalized.json):
+#   python -m nl2mongo.fine_tuning.score_finetuned_23db
+#   python -m nl2mongo.fine_tuning.score_finetuned_23db --normalized-path results/old/finetuned_200_steps/finetuned_full304_23db_normalized.json
 
 import argparse
 import json
@@ -39,7 +39,7 @@ def main():
 
     gold_file = QUESTIONS / "gold_results.json"
     if not gold_file.exists():
-        raise RuntimeError("data/gold_results.json not found. Run evaluation/execute_gold.py first.")
+        raise RuntimeError("data/questions/gold_results.json not found. Run src/nl2mongo/evaluation/execute_gold.py first.")
     gold_raw = json.loads(gold_file.read_text(encoding="utf-8"))
     gold_results = {str(r["id"]): r for r in gold_raw if r.get("status") == "PASS"}
     print(f"[score_finetuned_23db] loaded {len(gold_results)}/{len(gold_raw)} usable gold results")
@@ -76,7 +76,7 @@ def main():
               "and the 6-db adapter's own in-scope/generalization split from score_finetuned_304.py.")
     else:
         print("  Compare against: baseline/RAG scores not found at "
-              f"{mlx_csv} -- run rag/score_rag.py first for a live comparison.")
+              f"{mlx_csv} -- run src/nl2mongo/rag/score_rag.py first for a live comparison.")
 
     summary_path = result_file("finetuned_23db_scores.csv")
     summary_path.parent.mkdir(parents=True, exist_ok=True)

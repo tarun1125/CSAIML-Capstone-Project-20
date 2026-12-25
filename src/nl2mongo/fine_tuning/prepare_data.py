@@ -1,9 +1,9 @@
 # Fine-tuning data prep for the LoRA stage of the capstone (Mac / MLX-LM).
 #
-# Source of truth: rag/data/rag_fewshot_pool.json (244 cases) -- the SAME
+# Source of truth: data/questions/rag_fewshot_pool.json (244 cases) -- the SAME
 # pool the RAG arm's FAISS index is built from, but here consumed as raw
 # supervised (question -> gold PyMongo query) pairs instead of embeddings.
-# rag/data/rag_test.json (61 cases) is NEVER read for training material --
+# data/questions/rag_test.json (61 cases) is NEVER read for training material --
 # it is the held-out set the baseline (3/61) and RAG (13-15/61) arms were
 # already scored against, and the fine-tuned arm has to be scored on the
 # exact same 61 cases to produce a valid 4-arm comparison. This script only
@@ -30,7 +30,7 @@
 # read by `mlx_lm.lora --data fine_tuning/data ...` (train.jsonl + valid.jsonl
 # auto-detected as chat format because every record has a "messages" key).
 # The assistant turn is the case's normalized_query verbatim -- the same
-# raw-PyMongo-expression-string target evaluation/execute_queries.py already
+# raw-PyMongo-expression-string target src/nl2mongo/evaluation/execute_queries.py already
 # knows how to eval() and score, so nothing downstream needs a new parser.
 
 import json
@@ -43,7 +43,7 @@ from nl2mongo.paths import QUESTIONS, ROOT, TRAINING
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("fine_tuning.prepare_data")
 
-RANDOM_STATE = 42          # same seed convention as rag/build_split.py
+RANDOM_STATE = 42          # same seed convention as src/nl2mongo/rag/build_split.py
 VALID_FRACTION = 0.10      # 244 cases is small for LoRA -- keep as much as
                            # possible in train; 10% (~24 cases) is enough for
                            # a training-loss sanity signal, not itself a
@@ -184,7 +184,7 @@ def main():
     # deliberately NOT named test.jsonl, so nothing about this file invites
     # `mlx_lm.lora --data fine_tuning/data --test` to touch it. Final
     # evaluation of the fine-tuned model must run through the SAME
-    # evaluation/execute_queries.py + normalize.py pipeline the baseline and
+    # src/nl2mongo/evaluation/execute_queries.py + normalize.py pipeline the baseline and
     # RAG arms used, against these exact 61 ids, for the 4-arm comparison to
     # be valid.
     holdout_path = out_dir / "holdout_eval_cases.json"

@@ -1,14 +1,14 @@
 # Fine-tuning generation extended from the original 61-case holdout to the
-# full 304-case rag/data/rag_test.json -- the fine-tuning half of finishing
+# full 304-case data/questions/rag_test.json -- the fine-tuning half of finishing
 # the MLX-unified 3-arm comparison (see generate_baseline_mlx.py /
-# rag/generate_rag_mlx.py at the repo root/rag/, and the project status
+# src/nl2mongo/rag/generate_rag_mlx.py at the repo root/rag/, and the project status
 # doc's "First real MLX-unified 304-case run" entry for why this matters
 # now: baseline and RAG were just re-measured on all 304 and RAG's number
 # moved a lot once the serving-stack confound was removed -- fine-tuning
 # needs the same full-304 treatment before any conclusion comparing the
 # three arms is trustworthy).
 #
-# Deliberately a SEPARATE script from fine_tuning/generate_predictions.py,
+# Deliberately a SEPARATE script from src/nl2mongo/fine_tuning/generate_predictions.py,
 # not a rewrite of it -- that script is the original, already-referenced
 # 61-case reproducer (SYSTEM_PROMPT verbatim from training, no scope
 # splitting needed since all 61 ids are in the 6 trained databases). This
@@ -18,7 +18,7 @@
 # WHY TWO DIFFERENT SYSTEM PROMPTS, NOT ONE:
 # The adapter was LoRA-trained with ONE fixed prompt baked into every
 # training example -- prepare_data.SYSTEM_PROMPT, hand-authored, 6
-# databases, 27 collections (see fine_tuning/prepare_data.py). For the 80
+# databases, 27 collections (see src/nl2mongo/fine_tuning/prepare_data.py). For the 80
 # of 304 test ids whose database IS one of those 6, this script uses that
 # exact verbatim prompt -- same as training, same as the original 20/61
 # result, no confound.
@@ -46,16 +46,16 @@
 # into one blended accuracy number without saying which is which.
 #
 # Usage:
-#   python fine_tuning/generate_predictions_304.py
-#   python fine_tuning/generate_predictions_304.py --adapter-path fine_tuning/adapters
+#   python -m nl2mongo.fine_tuning.generate_predictions_304
+#   python -m nl2mongo.fine_tuning.generate_predictions_304 --adapter-path fine_tuning/adapters
 #
 # Resumable, same convention as generate_baseline_mlx.py / generate_rag_mlx.py:
 # checkpoint written after every case.
 #
 # Output feeds:
-#   python normalize.py data/finetuned_full304_results.json data/finetuned_full304_normalized.json
-# then evaluation/execute_queries.py (or a small ad-hoc scoring pass, since
-# this needs the in-scope/out-of-scope split evaluation/execute_queries.py's
+#   python -m nl2mongo.normalize results/comparisons/finetuned_6_databases/finetuned_full304_results.json results/comparisons/finetuned_6_databases/finetuned_full304_normalized.json
+# then src/nl2mongo/evaluation/execute_queries.py (or a small ad-hoc scoring pass, since
+# this needs the in-scope/out-of-scope split src/nl2mongo/evaluation/execute_queries.py's
 # single RUNS-list entry doesn't give you by default).
 #
 # Side benefit, not the main point: the 80 in-scope ids include all 61 of
@@ -88,7 +88,7 @@ log = logging.getLogger("fine_tuning.generate_predictions_304")
 MODEL = "mlx-community/Qwen2.5-Coder-1.5B-Instruct-bf16"
 
 # The 6 databases the adapter was actually trained on (verbatim from
-# fine_tuning/prepare_data.py's own SYSTEM_PROMPT header comment / training
+# src/nl2mongo/fine_tuning/prepare_data.py's own SYSTEM_PROMPT header comment / training
 # data). Any test id outside this set is out-of-distribution for this
 # adapter, whatever database it happens to be in.
 ORIGINAL_6 = {"car_1", "concert_singer", "dog_kennels", "network_1", "pets_1", "world_1"}
@@ -209,7 +209,7 @@ def main():
 
     total_elapsed = time.monotonic() - run_start
     log.info("Generation complete: %d/%d cases in %s -> %.1fs total this run", len(done), len(cases), output_path, total_elapsed)
-    log.info("Next: python normalize.py %s data/finetuned_full304_normalized.json",
+    log.info("Next: python -m nl2mongo.normalize %s results/comparisons/finetuned_6_databases/finetuned_full304_normalized.json",
               output_path.relative_to(REPO_ROOT) if output_path.is_relative_to(REPO_ROOT) else output_path)
 
 

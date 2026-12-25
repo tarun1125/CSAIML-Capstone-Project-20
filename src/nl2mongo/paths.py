@@ -27,9 +27,7 @@ def result_file(name: str) -> Path:
         raise RuntimeError(f"{name} exists more than once: {[str(p.relative_to(ROOT)) for p in found]}")
     if found:
         return found[0]
-    new = RESULTS / "new"
-    new.mkdir(parents=True, exist_ok=True)
-    return new / name
+    return RESULTS / "new" / name
 
 
 @functools.cache

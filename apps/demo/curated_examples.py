@@ -4,13 +4,13 @@ Real, source-verified demo examples for the live capstone defense UI.
 Every field here (question / database / generated query / execution
 status / result) was pulled directly from this repo's own execution-result
 JSON files -- NOT hand-typed or fabricated. See the extraction script used
-to build this file: demo_ui/README.md -> "How curated_examples.py was built".
+to build this file: apps/demo/README.md -> "How curated_examples.py was built".
 
 Source files (as of the 2026-08-28 epoch-parity-fixed fine-tuning run):
-  baseline : rag/data/qwen_baseline_testslice_execution_results_mlx.json
-  rag      : rag/data/qwen_rag_execution_results_mlx.json
-  finetuned: data/finetuned_full304_23db_1000iter_execution_results.json
-  gold     : data/gold_results.json
+  baseline : results/current/baseline/qwen_baseline_testslice_execution_results_mlx.json
+  rag      : results/comparisons/rag_no_foreign_keys/qwen_rag_execution_results_mlx.json
+  finetuned: results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_execution_results.json
+  gold     : data/questions/gold_results.json
 
 Each example carries a `pattern` label describing the specific
 baseline/RAG/fine-tuned pass-fail combination it demonstrates, chosen to

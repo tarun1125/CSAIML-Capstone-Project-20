@@ -1,5 +1,5 @@
 # Driver for the reranking experiment (docs/EXPERIMENT-reranking.md §3 and §5).
-# Writes results/retrieval_eval.json.
+# Writes results/comparisons/retrieval/retrieval_eval.json.
 #
 # Runs every arm over the SAME FAISS top-N candidate set for the same 304
 # held-out cases, so the only variable between arms is the ordering. Then does
@@ -9,12 +9,12 @@
 # This repo has one -- the execution oracle.
 #
 # Usage:
-#   python rag/eval_retrieval.py                      # all arms, ranking metrics
-#   python rag/eval_retrieval.py --emit-neighbors     # also write reranked
+#   python -m nl2mongo.rag.eval_retrieval                      # all arms, ranking metrics
+#   python -m nl2mongo.rag.eval_retrieval --emit-neighbors     # also write reranked
 #                                                     # neighbor orders for
 #                                                     # build_prompts.py --rerank
 #
-# The cross-encoder scores must already be cached -- run rag/rerank.py (both
+# The cross-encoder scores must already be cached -- run src/nl2mongo/rag/rerank.py (both
 # arms) first. This script never calls the model.
 
 import argparse
@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 # IMPORT ORDER IS LOAD-BEARING -- torch (via rerank/embed_utils) BEFORE faiss.
-# See rag/build_prompts.py for the full libomp writeup. Do not let isort merge.
+# See src/nl2mongo/rag/build_prompts.py for the full libomp writeup. Do not let isort merge.
 from nl2mongo.rag.rerank import DEFAULT_TOP_N, CROSS_ENCODER_MODEL, build_candidates, load_cache, rerank_order, variant_key  # noqa: E402
 
 from nl2mongo.rag.embed_utils import MODEL_NAME as EMBED_MODEL_NAME  # noqa: E402
@@ -48,7 +48,7 @@ from nl2mongo.run_manifest import write_manifest  # noqa: E402
 # qwen_rag_execution_results_mlx.json.
 BASELINE_EXECUTION_RESULTS = result_file("qwen_rag_fk_k10_execution_results.json")
 
-# From rag/data/rag_prompts.manifest.json -- the K=10 bi-encoder run this
+# From results/current/rag_vote/rag_prompts.manifest.json -- the K=10 bi-encoder run this
 # experiment is measured against. Used as the §3 sanity-check target.
 KNOWN_DB_RETRIEVAL_ACCURACY = 0.8486842105263158
 
@@ -111,7 +111,7 @@ def arm_orders(arm: str, candidate_rows: list[int], case: dict, metadata: list[d
         if key not in bucket:
             raise KeyError(
                 f"no cached cross-encoder score for {key} (arm={arm}). "
-                f"Run: python rag/rerank.py"
+                f"Run: python -m nl2mongo.rag.rerank"
                 + (" --include-query" if arm == "rerank_question_plus_query" else "")
             )
         scores.append(bucket[key])
@@ -146,7 +146,7 @@ EXECUTION_ARMS = [
     ("bi_encoder_k5",  "bi_encoder",                 5,  "qwen_rag_k5_execution_results.json"),
     ("rerankQ_k5",     "rerank_question_only",       5,  "qwen_rag_rerankQ_k5_execution_results.json"),
     ("rerankQQ_k5",    "rerank_question_plus_query", 5,  "qwen_rag_rerankQQ_k5_execution_results.json"),
-    # FK-INCLUDED, and that matters. rag/data/qwen_rag_execution_results_mlx.json
+    # FK-INCLUDED, and that matters. results/comparisons/rag_no_foreign_keys/qwen_rag_execution_results_mlx.json
     # -- the obvious file to reach for -- is the **no-FK** run's per-case
     # results: the FK variant's case-level JSON was overwritten by the
     # FK-vs-no-FK A/B run (documented in CANONICAL_ARTIFACTS.md). Every arm in
@@ -221,10 +221,10 @@ def main():
     parser.add_argument("--top-n", type=int, default=DEFAULT_TOP_N)
     parser.add_argument("--with-execution", action="store_true",
                         help="also read each arm's execution results (produced by "
-                             "rag/score_rerank_arms.py) and fill the §5 table, "
+                             "src/nl2mongo/rag/score_rerank_arms.py) and fill the §5 table, "
                              "including the paired discordant-case comparison")
     parser.add_argument("--emit-neighbors", action="store_true",
-                        help="also write rag/data/reranked_neighbors_<arm>.json, "
+                        help="also write results/comparisons/retrieval/reranked_neighbors_<arm>.json, "
                              "consumed by build_prompts.py --rerank for the §5 "
                              "execution arms")
     args = parser.parse_args()
@@ -361,7 +361,7 @@ def main():
         for label, arm, k, fname in EXECUTION_ARMS:
             corr = load_correctness(result_file(fname))
             if corr is None:
-                log.warning("§5 row %s: %s not present -- run rag/score_rerank_arms.py", label, fname)
+                log.warning("§5 row %s: %s not present -- run src/nl2mongo/rag/score_rerank_arms.py", label, fname)
                 continue
             correctness[label] = corr
             r = results[arm]

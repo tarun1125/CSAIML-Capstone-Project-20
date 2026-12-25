@@ -1,10 +1,10 @@
-# Scores the fine-tuned arm's full-304 run (fine_tuning/generate_predictions_304.py
-# -> normalize.py) against gold, the same way rag/score_rag.py scores
-# baseline/RAG: reuses connect()/run_model() from evaluation/execute_queries.py
+# Scores the fine-tuned arm's full-304 run (src/nl2mongo/fine_tuning/generate_predictions_304.py
+# -> normalize.py) against gold, the same way src/nl2mongo/rag/score_rag.py scores
+# baseline/RAG: reuses connect()/run_model() from src/nl2mongo/evaluation/execute_queries.py
 # unchanged (no second scoring implementation to maintain or trust).
 #
 # Why this is its OWN small script rather than an entry added to
-# evaluation/execute_queries.py's RUNS list: that list produces one pooled
+# src/nl2mongo/evaluation/execute_queries.py's RUNS list: that list produces one pooled
 # accuracy number per arm, but this run's 304 predictions are NOT one
 # homogeneous population -- 80 are in-scope (the adapter's own trained
 # databases, the fair comparison point) and 224 are an out-of-distribution
@@ -21,9 +21,9 @@
 # sandboxed tool environment with no route to Atlas.
 #
 # Usage (after generate_predictions_304.py -> normalize.py have produced
-# data/finetuned_full304_normalized.json):
-#   python fine_tuning/score_finetuned_304.py
-#   python fine_tuning/score_finetuned_304.py --normalized-path data/finetuned_full304_normalized.json
+# results/comparisons/finetuned_6_databases/finetuned_full304_normalized.json):
+#   python -m nl2mongo.fine_tuning.score_finetuned_304
+#   python -m nl2mongo.fine_tuning.score_finetuned_304 --normalized-path results/comparisons/finetuned_6_databases/finetuned_full304_normalized.json
 
 import argparse
 import json
@@ -56,7 +56,7 @@ def main():
     gold_file = QUESTIONS / "gold_results.json"
     if not gold_file.exists():
         raise RuntimeError(
-            "data/gold_results.json not found. Run evaluation/execute_gold.py first."
+            "data/questions/gold_results.json not found. Run src/nl2mongo/evaluation/execute_gold.py first."
         )
     gold_raw = json.loads(gold_file.read_text(encoding="utf-8"))
     gold_results = {str(r["id"]): r for r in gold_raw if r.get("status") == "PASS"}

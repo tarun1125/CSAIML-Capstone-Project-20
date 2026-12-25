@@ -2,16 +2,16 @@
 # (docs/AZURE-PLAN.md, Phase 2): the same 1,213 few-shot exemplars FAISS
 # searches, with the same vectors.
 #
-#   python rag/azure_index.py              # create/update the index, upload, verify
-#   python rag/azure_index.py --recreate   # delete and rebuild from scratch
-#   python rag/azure_index.py --semantic   # also add a semantic config (Basic tier+, arm A3)
+#   python -m nl2mongo.rag.azure_index              # create/update the index, upload, verify
+#   python -m nl2mongo.rag.azure_index --recreate   # delete and rebuild from scratch
+#   python -m nl2mongo.rag.azure_index --semantic   # also add a semantic config (Basic tier+, arm A3)
 #
 # Reads AZURE_SEARCH_ENDPOINT / AZURE_SEARCH_INDEX / AZURE_SEARCH_ADMIN_KEY from
 # the environment or the gitignored azure.env at the repo root.
 #
 # DESIGN CHOICES, each one to hold everything but the search engine fixed:
 #
-# * THE VECTORS ARE FAISS'S OWN. They are read back out of rag/data/fewshot.index
+# * THE VECTORS ARE FAISS'S OWN. They are read back out of data/retrieval/fewshot.index
 #   (reconstruct_n), not re-embedded. Re-embedding would very probably give the
 #   same floats, but "very probably" is a second variable in the A1 parity check;
 #   reading the index makes it impossible.
@@ -113,7 +113,7 @@ def documents() -> list[dict]:
     faiss = FaissRetriever()
     if faiss.index.ntotal != len(metadata):
         raise SystemExit(f"fewshot.index has {faiss.index.ntotal} rows but metadata has "
-                         f"{len(metadata)} -- rebuild with rag/build_retrieval_index.py first")
+                         f"{len(metadata)} -- rebuild with src/nl2mongo/rag/build_retrieval_index.py first")
     vecs = faiss.index.reconstruct_n(0, faiss.index.ntotal)
     return [
         {

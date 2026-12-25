@@ -35,7 +35,7 @@ def main():
 
         if not database:
             print(f"[gold] id={case_id} SKIPPED: no database field -- "
-                  f"add one in data/reference_queries.json")
+                  f"add one in data/questions/reference_queries.json")
             record["status"] = "SKIPPED"
             record["reason"] = "no database field"
             results.append(record)

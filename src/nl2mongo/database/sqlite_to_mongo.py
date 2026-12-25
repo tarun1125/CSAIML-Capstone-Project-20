@@ -19,7 +19,7 @@ if not db_path.exists():
     raise FileNotFoundError(
         f"{db_path} not found -- check the database name and that you're "
         f"running this from the repo root (or pass a valid name, e.g. "
-        f"`python sqlite_to_mongo.py concert_singer`)"
+        f"`python -m nl2mongo.database.sqlite_to_mongo concert_singer`)"
     )
 
 conn = sqlite3.connect(db_path)

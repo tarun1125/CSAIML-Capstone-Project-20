@@ -4,10 +4,10 @@ on NL-to-PyMongo query generation.
 
 Run from the repo root (needs project .venv active for CURATED mode's dependency-free
 tabs to still just work with plain streamlit; LIVE mode additionally needs mlx_lm,
-faiss, sentence-transformers/torch, and pymongo -- see demo_ui/README.md):
+faiss, sentence-transformers/torch, and pymongo -- see apps/demo/README.md):
 
     source .venv/bin/activate
-    streamlit run demo_ui/app.py
+    streamlit run apps/demo/app.py
 
 Design intent (right-sized for a defense demo, not over-engineered):
   - CURATED mode (default) replays 5 real, source-verified examples with zero
@@ -317,5 +317,5 @@ def main():
 
 
 if __name__ == "__main__":
-    logger.info("demo_ui/app.py starting, %d curated examples loaded", len(CURATED_EXAMPLES))
+    logger.info("apps/demo/app.py starting, %d curated examples loaded", len(CURATED_EXAMPLES))
     main()

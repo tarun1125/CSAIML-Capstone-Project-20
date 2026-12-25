@@ -1,7 +1,7 @@
-# Embeds the few-shot pool (rag/data/rag_fewshot_pool.json -- 1,213 examples as of round 3's dataset expansion; started at 100, then 244, then 588 -- read the pool's own length at runtime below rather than trusting a number in this comment again,
+# Embeds the few-shot pool (data/questions/rag_fewshot_pool.json -- 1,213 examples as of round 3's dataset expansion; started at 100, then 244, then 588 -- read the pool's own length at runtime below rather than trusting a number in this comment again,
 # produced by build_split.py) with all-MiniLM-L6-v2 and builds a flat FAISS
 # index over the embeddings. Index + row-aligned metadata are saved into
-# rag/data/ alongside the rest of the RAG-specific artifacts.
+# data/retrieval/.
 #
 # IndexFlatIP (brute-force inner product over L2-normalized vectors, i.e.
 # cosine similarity) is the right-fit choice at this scale -- 100 vectors is
@@ -23,7 +23,7 @@ import logging
 # IMPORT ORDER IS LOAD-BEARING -- embed_utils (torch) BEFORE faiss. This venv
 # ships three copies of libomp.dylib (torch, faiss, sklearn); if faiss's copy
 # loads first, the first torch forward pass segfaults the interpreter with no
-# traceback. Same latent bug that was crashing rag/build_prompts.py -- see the
+# traceback. Same latent bug that was crashing src/nl2mongo/rag/build_prompts.py -- see the
 # longer note there. Do not let isort merge these back into one block.
 from nl2mongo.rag.embed_utils import embed
 

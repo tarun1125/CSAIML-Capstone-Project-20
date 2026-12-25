@@ -1,5 +1,5 @@
 # LoRA fine-tuning config for a SECOND adapter -- trained on all 23
-# databases via BATCHED schema prompts (see fine_tuning/prepare_data_23db.py
+# databases via BATCHED schema prompts (see src/nl2mongo/fine_tuning/prepare_data_23db.py
 # for why batching, not one 23-db monolith prompt per example). A separate
 # file from fine_tuning/lora_config.yaml (untouched), pointed at a separate
 # data dir and adapter path, so the original 6-db adapter/training run is
@@ -23,7 +23,7 @@
 # WHY THIS CONFIG IS CLOSE TO THE ORIGINAL 6-DB CONFIG, NOT A REWRITE
 # ---------------------------------------------------------------------
 # max_seq_length: 2048 -> 4096 (not 8192).
-#   fine_tuning/prepare_data_23db.py's main() was actually run against real
+#   src/nl2mongo/fine_tuning/prepare_data_23db.py's main() was actually run against real
 #   repo data (23 databases split into 6 batches of up to 4 each): worst-
 #   case batch is 8,909 characters (~2,227-2,545 tokens) -- the smallest is
 #   2,968 characters (~742-848 tokens). That's the same size class as the

@@ -33,7 +33,7 @@ silently changed:
     concrete evidence for the batch-collision-fix finding (college_3 0%->28.6%).
 
 Five figures (matching the original set) + 1 new one, all saved to
-outputs/figures/ with a _304 suffix so they never collide with or overwrite
+results/current/figures/ with a _304 suffix so they never collide with or overwrite
 the original 61-case PNGs.
 """
 import json

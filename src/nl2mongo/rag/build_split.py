@@ -1,12 +1,12 @@
-# Splits data/reference_queries.json (the golden set -- shared with the
-# baseline arm, stays in the top-level data/ folder) into:
-#   - rag/data/rag_fewshot_pool.json  -- the retrieval corpus RAG's FAISS
+# Splits data/questions/reference_queries.json (the golden set -- shared with the
+# baseline arm) into:
+#   - data/questions/rag_fewshot_pool.json  -- the retrieval corpus RAG's FAISS
 #     index is built from. Never touched at evaluation time.
-#   - rag/data/rag_test.json          -- held out, never embedded into the
+#   - data/questions/rag_test.json          -- held out, never embedded into the
 #     index, used only to measure whether retrieval helps.
-# Both outputs are RAG-specific, so they live under rag/data/ (everything
-# RAG touches is grouped under rag/ -- code at the top level, generated
-# data/evaluations/results under rag/data/ and rag/outputs/).
+# Both outputs replace the published split. Never run this without the owner's
+# approval: only 66 of the 304 test questions would stay the same.
+#
 #
 # Stratified by `database` so every one of the 6 databases is represented
 # in the test set in roughly the same proportion it appears in the full

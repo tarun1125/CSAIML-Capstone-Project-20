@@ -1,4 +1,4 @@
-# Hand-worked assertions for rag/metrics_retrieval.py and rag/relevance.py.
+# Hand-worked assertions for src/nl2mongo/rag/metrics_retrieval.py and src/nl2mongo/rag/relevance.py.
 #
 # WHY THESE ARE HAND-COMPUTED AND NOT GENERATED: the reranking experiment's
 # conclusion is a comparison of nDCG/MRR across arms. A wrong nDCG would not

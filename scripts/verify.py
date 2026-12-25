@@ -33,7 +33,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FROZEN_LIST = ROOT / "scripts" / "frozen.sha256"
 
 # "Frozen files" in CLAUDE.md.
-FROZEN_PATHS = ["data", "results"]
+# Two README files and an empty placeholder are not results.
+FROZEN_PATHS = ["data", "results", ":!data/README.md", ":!results/README.md", ":!results/new/.gitkeep"]
 
 # The exact model files the prompts were built with, not "whatever is newest".
 EMBEDDER = "sentence-transformers/all-MiniLM-L6-v2"
@@ -42,7 +43,7 @@ EMBEDDER_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "voc
                   "special_tokens_map.json", "model.safetensors"]
 
 # Deleting tests must not make the run greener. Raise this when tests are added.
-MIN_TESTS = 202
+MIN_TESTS = 207
 
 # Every full-size (304 question) run whose rows were saved:
 #   raw model output, cleaned queries, scored rows, published number correct

@@ -3,7 +3,7 @@
 **Status:** complete, 2026-09-22.
 **Follows:** [`docs/FINDING-reranking.md`](FINDING-reranking.md), which found that improving
 exemplar *ranking* bought nothing. This tests the other retrieval lever.
-**Artifacts:** `results/retrieval_eval.json`, `rag/data/qwen_rag_rank1_k10_execution_results.json`
+**Artifacts:** `results/comparisons/retrieval/retrieval_eval.json`, `results/current/rag_closest/qwen_rag_rank1_k10_execution_results.json`
 
 ---
 
@@ -104,7 +104,7 @@ byte-identical generations. Greedy decoding on MLX reproduces exactly.
 Everything but the database-prediction policy. Same model
 (`mlx-community/Qwen2.5-Coder-1.5B-Instruct-bf16`), greedy, max_tokens 300, FK annotations
 on, same schema cards, same gold, same scorer
-(`evaluation/execute_queries.run_model`, imported not reimplemented). **The same 10
+(`nl2mongo.evaluation.execute_queries.run_model`, imported not reimplemented). **The same 10
 exemplars, in the same order, appear in both arms' prompts** — rank-1 changes only which
 database's schema block is pasted in. That is why the rank-1 row's ranking metrics are
 identical to the baseline's by construction, and why any execution difference cannot be
@@ -112,15 +112,15 @@ attributed to ranking.
 
 ### A baseline correction this experiment forced
 
-The obvious K=10 baseline, `rag/data/qwen_rag_execution_results_mlx.json`, is the **no-FK**
+The obvious K=10 baseline, `results/comparisons/rag_no_foreign_keys/qwen_rag_execution_results_mlx.json`, is the **no-FK**
 arm's per-case results — the FK variant's case-level JSON was overwritten by the
 FK-vs-no-FK A/B run, as [`CANONICAL_ARTIFACTS.md`](../CANONICAL_ARTIFACTS.md) documents.
 Every arm here has FK **on**, so using that file would have varied FK as well as the
 policy. It was caught by an anomaly this experiment made visible: 9 cases flipped outcome
 with an identical prompt, which is impossible for a deterministic generator.
 
-The baseline is re-scored from `rag/data/qwen_rag_mlx_fk_normalized.json` into
-`rag/data/qwen_rag_fk_k10_execution_results.json` — **143/304 (47.04%)**. This also
+The baseline is re-scored from `results/current/rag_vote/qwen_rag_mlx_fk_normalized.json` into
+`results/current/rag_vote/qwen_rag_fk_k10_execution_results.json` — **143/304 (47.04%)**. This also
 supplies the missing FK case-level file `CANONICAL_ARTIFACTS.md` says would close its
 documented 1-case discrepancy.
 
@@ -155,7 +155,7 @@ The obvious middle path — keep the vote's noise-averaging but weight each neig
 similarity, so the pool-frequency degeneracy goes away without adopting rank-1 wholesale —
 was tested and **there is nothing there**.
 
-`rag/analyze_vote_weighting.py` replays every weighting on the recorded retrieval offline,
+`src/nl2mongo/rag/analyze_vote_weighting.py` replays every weighting on the recorded retrieval offline,
 in about a second. The natural family is `score(db) = Σ exp(s_i / τ)` over that database's
 neighbours, because it interpolates between the two policies already measured: as τ → ∞
 every weight goes to 1 and it *is* the unweighted count vote; as τ → 0 the largest
@@ -228,13 +228,13 @@ need its own arm.
 ## 6. Reproducing
 
 ```bash
-python rag/analyze_vote_weighting.py                 # offline weighting sweep, ~1 s
-python rag/build_prompts.py 10 --db-policy rank1     # -> rag_prompts_rank1_k10.json, 275/304
-python rag/generate_rag_mlx.py \
-  --prompts-path rag/data/rag_prompts_rank1_k10.json \
-  --output rag/data/qwen_rag_mlx_rank1_k10_results.json
-python rag/score_rerank_arms.py rank1_k10            # needs Atlas
-python rag/eval_retrieval.py --with-execution
+python -m nl2mongo.rag.analyze_vote_weighting                 # offline weighting sweep, ~1 s
+python -m nl2mongo.rag.build_prompts 10 --db-policy rank1     # -> rag_prompts_rank1_k10.json, 275/304
+python -m nl2mongo.rag.generate_rag_mlx \
+  --prompts-path results/current/rag_closest/rag_prompts_rank1_k10.json \
+  --output results/current/rag_closest/qwen_rag_mlx_rank1_k10_results.json
+python -m nl2mongo.rag.score_rerank_arms rank1_k10            # needs Atlas
+python -m nl2mongo.rag.eval_retrieval --with-execution
 ```
 
 `--db-policy` is stripped from argv before `build_prompts.py`'s existing positional

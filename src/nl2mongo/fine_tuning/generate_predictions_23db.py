@@ -1,15 +1,15 @@
 # Generation for the SECOND fine-tuned adapter -- the one trained on all 23
 # databases via BATCHED schema prompts (fine_tuning/adapters_23db, see
-# fine_tuning/prepare_data_23db.py and lora_config_23db.yaml), run over the
-# full 304-case rag/data/rag_test.json. Deliberately separate from both
-# fine_tuning/generate_predictions.py (the original 61-case, 6-db-adapter
-# reproducer) and fine_tuning/generate_predictions_304.py (the 6-db
+# src/nl2mongo/fine_tuning/prepare_data_23db.py and lora_config_23db.yaml), run over the
+# full 304-case data/questions/rag_test.json. Deliberately separate from both
+# src/nl2mongo/fine_tuning/generate_predictions.py (the original 61-case, 6-db-adapter
+# reproducer) and src/nl2mongo/fine_tuning/generate_predictions_304.py (the 6-db
 # adapter's generalization test over all 304).
 #
 # CONSISTENCY, READ BEFORE EDITING: this script does NOT recompute the
 # database batching or reassemble any schema prompt text. It reads the
 # batch definitions AND the exact, already-assembled system-prompt text
-# for each batch straight out of fine_tuning/data_23db/split_manifest.json
+# for each batch straight out of data/training/23_databases/split_manifest.json
 # -- the file prepare_data_23db.py wrote at training time. This guarantees
 # byte-identical prompts between training and generation regardless of any
 # later drift in rag_test.json / rag_fewshot_pool.json / rag_prompts.json
@@ -18,16 +18,16 @@
 # both scripts happening to still agree.
 #
 # Usage:
-#   python fine_tuning/generate_predictions_23db.py
-#   python fine_tuning/generate_predictions_23db.py --adapter-path fine_tuning/adapters_23db
+#   python -m nl2mongo.fine_tuning.generate_predictions_23db
+#   python -m nl2mongo.fine_tuning.generate_predictions_23db --adapter-path fine_tuning/adapters_23db
 #
 # Resumable, same convention as every other MLX generation script this
 # project uses: checkpoint written after every case.
 #
 # Output feeds:
-#   python normalize.py data/finetuned_full304_23db_results.json data/finetuned_full304_23db_normalized.json
+#   python -m nl2mongo.normalize results/old/finetuned_200_steps/finetuned_full304_23db_results.json results/old/finetuned_200_steps/finetuned_full304_23db_normalized.json
 # then:
-#   python fine_tuning/score_finetuned_23db.py
+#   python -m nl2mongo.fine_tuning.score_finetuned_23db
 
 import argparse
 import json
@@ -65,14 +65,14 @@ def save_checkpoint(output_path: Path, results_by_id: dict, case_order: list):
 
 
 def load_batch_prompts(manifest_path: Path) -> dict:
-    """Reads fine_tuning/data_23db/split_manifest.json and returns
+    """Reads data/training/23_databases/split_manifest.json and returns
     {database_name: exact_training_system_prompt_text}. Fails loudly (not
     with a guessed fallback) if the manifest is missing -- that means
     prepare_data_23db.py hasn't been run yet, a real precondition, not a
     place to silently fall back to something else."""
     if not manifest_path.exists():
         raise RuntimeError(
-            f"{manifest_path} not found. Run fine_tuning/prepare_data_23db.py first -- this "
+            f"{manifest_path} not found. Run src/nl2mongo/fine_tuning/prepare_data_23db.py first -- this "
             f"script reads the exact trained schema-batch prompts from that file, it does not "
             f"reassemble them independently (see this script's own module docstring for why)."
         )
@@ -100,7 +100,7 @@ def main():
     if not adapter_path.exists():
         raise RuntimeError(
             f"{adapter_path} not found. Train it first: "
-            f"python fine_tuning/prepare_data_23db.py, then "
+            f"python -m nl2mongo.fine_tuning.prepare_data_23db, then "
             f"mlx_lm.lora --config fine_tuning/lora_config_23db.yaml (see that file's own header "
             f"for the recommended smoke-test-first sequence)."
         )
@@ -163,9 +163,9 @@ def main():
 
     total_elapsed = time.monotonic() - run_start
     log.info("Generation complete: %d/%d cases in %s -> %.1fs total this run", len(done), len(cases), output_path, total_elapsed)
-    log.info("Next: python normalize.py %s data/finetuned_full304_23db_normalized.json",
+    log.info("Next: python -m nl2mongo.normalize %s results/old/finetuned_200_steps/finetuned_full304_23db_normalized.json",
               output_path.relative_to(REPO_ROOT) if output_path.is_relative_to(REPO_ROOT) else output_path)
-    log.info("Then: python fine_tuning/score_finetuned_23db.py")
+    log.info("Then: python -m nl2mongo.fine_tuning.score_finetuned_23db")
 
 
 if __name__ == "__main__":

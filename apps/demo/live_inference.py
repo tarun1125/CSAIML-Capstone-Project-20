@@ -9,8 +9,8 @@ professor a genuinely new question, not just replay canned results.
 
 Design choice (explicitly not over-engineered): this module does NOT
 reimplement generation, prompt assembly, or scoring -- it imports and calls
-the exact functions the repo's own scripts already use (rag/build_prompts.py,
-rag/embed_utils.py, evaluation/execute_queries.py, fine_tuning/spot_check.py),
+the exact functions the repo's own scripts already use (src/nl2mongo/rag/build_prompts.py,
+src/nl2mongo/rag/embed_utils.py, src/nl2mongo/evaluation/execute_queries.py, src/nl2mongo/fine_tuning/spot_check.py),
 via sys.path insertion, so a live demo answer is produced by the SAME code
 path that generated the reported benchmark numbers. Nothing here re-derives
 prompt text or generation parameters independently.
@@ -24,7 +24,7 @@ Restricted scope on purpose: live 23-db-adapter fine-tuned generation only
 supports the 23 databases the adapter was actually trained on (see
 KNOWN_23DB_DATABASES below) -- for an unknown database there is no
 "reconstruct the training prompt" fallback, matching the same hard
-requirement fine_tuning/generate_predictions_23db.py enforces (byte-identical
+requirement src/nl2mongo/fine_tuning/generate_predictions_23db.py enforces (byte-identical
 prompt to training, or refuse). Baseline and RAG have no such restriction --
 they can run on any database with a local schema dump.
 """
@@ -80,15 +80,15 @@ def known_databases() -> set:
     that reaches the live cluster.
 
     Derived from the local schema dumps under database/mongodb/ (the same
-    source rag/schema_cards.py builds prompts from), unioned with the 23-db
+    source src/nl2mongo/rag/schema_cards.py builds prompts from), unioned with the 23-db
     adapter's training manifest, so it can never be narrower than what the
     demo legitimately needs. Returns an empty set if neither source is
     readable, and the caller treats that as "cannot validate, so refuse".
 
     This used to FAIL OPEN (empty allowlist = allow everything), on the
     reasoning that a demo refusing to run is worse than the risk. That trade
-    no longer holds: rag/schema_cards.py now always has the committed
-    rag/schema_cards.json to fall back on, so an empty set means something is
+    no longer holds: src/nl2mongo/rag/schema_cards.py now always has the committed
+    data/retrieval/schema_cards.json to fall back on, so an empty set means something is
     genuinely broken, and a broken guard in front of eval() should stop, not
     wave everything through."""
     global _KNOWN_DATABASES_CACHE
@@ -150,7 +150,7 @@ def _get_model(adapter_path: Path | None):
 
 def _generate(model, tokenizer, system_prompt: str, question: str, max_tokens: int = 300) -> str:
     from mlx_lm import generate
-    from nl2mongo.fine_tuning.generation_utils import clean  # fine_tuning/generation_utils.py -- canonical post-processing, reused verbatim
+    from nl2mongo.fine_tuning.generation_utils import clean  # src/nl2mongo/fine_tuning/generation_utils.py -- canonical post-processing, reused verbatim
 
     messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": question}]
     prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True)
@@ -167,7 +167,7 @@ _BASELINE_PROMPT_CACHE = {}  # {"prompt": str, "databases": set, "coverage": dic
 def _get_baseline_system_prompt() -> str:
     """The REAL baseline system prompt, reproduced exactly as generate_baseline_mlx.py builds it --
     NOT restricted to one database. The actual benchmark shows the model ONE prompt containing the
-    schemas of every database in the whole test slice (rag/data/rag_test.json), and the model has to
+    schemas of every database in the whole test slice (data/questions/rag_test.json), and the model has to
     figure out which database/collection a question is about purely from the question's wording --
     same as a student handed a textbook with 20+ chapters and asked a question that only makes sense
     against one of them, with no chapter number given.
@@ -238,8 +238,8 @@ def run_rag(question: str, database: str, top_k: int = 10, max_tokens: int = 300
     # interpreter. Here that meant the RAG tab took the whole Streamlit
     # process down at the first embed() call -- SIGSEGV, not an exception, so
     # execute_against_atlas()'s broad `except Exception` could never have
-    # caught it. Same bug fixed in rag/build_prompts.py and
-    # rag/build_retrieval_index.py; this call site was missed because it
+    # caught it. Same bug fixed in src/nl2mongo/rag/build_prompts.py and
+    # src/nl2mongo/rag/build_retrieval_index.py; this call site was missed because it
     # imports faiss directly rather than through build_prompts.
     from nl2mongo.rag.embed_utils import embed
 
@@ -253,7 +253,7 @@ def run_rag(question: str, database: str, top_k: int = 10, max_tokens: int = 300
     meta_path = RETRIEVAL / "fewshot_metadata.json"
     if not index_path.exists() or not meta_path.exists():
         raise ModelUnavailable(f"RAG index/metadata missing ({index_path} / {meta_path}) -- run "
-                                f"rag/build_retrieval_index.py first.")
+                                f"src/nl2mongo/rag/build_retrieval_index.py first.")
 
     if "index" not in _RAG_CACHE:
         # Loaded once per process: re-reading the index, the metadata and every
@@ -301,7 +301,7 @@ def run_finetuned(question: str, database: str, variant: str = DEFAULT_FT_VARIAN
             )
         system_prompt = DB_TO_23DB_SYSTEM_PROMPT[database]
     else:
-        from nl2mongo.fine_tuning.prepare_data import SYSTEM_PROMPT  # fine_tuning/prepare_data.py -- fixed 6-db prompt
+        from nl2mongo.fine_tuning.prepare_data import SYSTEM_PROMPT  # src/nl2mongo/fine_tuning/prepare_data.py -- fixed 6-db prompt
         system_prompt = SYSTEM_PROMPT
 
     model, tokenizer = _get_model(ADAPTER_PATHS[variant])
@@ -329,13 +329,13 @@ def execute_against_atlas(query: str, database: str) -> dict:
 
     IMPORTANT: raw PyMongo results can contain BSON types (ObjectId, datetime) that Python's stock
     json module -- and therefore Streamlit's st.json() -- cannot serialize. Every other script in this
-    repo runs results through evaluation/execute_queries.py's to_json_safe() before displaying or
+    repo runs results through src/nl2mongo/evaluation/execute_queries.py's to_json_safe() before displaying or
     storing them (see run_model / execute_gold.py); this function was missing that step, which is
     exactly what produced the "src property must be a valid json object" error in the UI when a
     result happened to carry a raw ObjectId. Fixed 2026-08-29 -- reusing to_json_safe(), not
     reimplementing BSON conversion.
     """
-    from nl2mongo.evaluation.execute_queries import materialize_result, safe_eval_query, to_json_safe  # evaluation/execute_queries.py -- same AST-gated eval
+    from nl2mongo.evaluation.execute_queries import materialize_result, safe_eval_query, to_json_safe  # src/nl2mongo/evaluation/execute_queries.py -- same AST-gated eval
     from nl2mongo.normalize import normalize  # normalize.py -- rewrites Mongo-shell/JS dialect habits into valid Python
     from nl2mongo import atlas_env
 
@@ -361,7 +361,7 @@ def execute_against_atlas(query: str, database: str) -> dict:
             )
 
         # Every other script in this repo runs generate -> normalize -> execute (see spot_check.py,
-        # generate_baseline_mlx.py, generate_rag_mlx.py, fine_tuning/generate_predictions_23db.py --
+        # generate_baseline_mlx.py, generate_rag_mlx.py, src/nl2mongo/fine_tuning/generate_predictions_23db.py --
         # all call normalize.py before scoring). This function was calling safe_eval_query() directly
         # on the RAW model output, skipping that step entirely. The model sometimes writes Mongo-
         # shell/JS-style literals (bare `null`/`true`/`false`, or camelCase methods like
@@ -383,7 +383,7 @@ def execute_against_atlas(query: str, database: str) -> dict:
         raw_result = safe_eval_query(normalized_query, db)
         raw_type = type(raw_result).__name__
 
-        # Mirror evaluation/execute_queries.py's run_model() EXACTLY: a query like
+        # Mirror src/nl2mongo/evaluation/execute_queries.py's run_model() EXACTLY: a query like
         # db.collection.find(...) returns a live, un-materialized pymongo Cursor, not a list --
         # iterating it here is required before it can be converted to JSON or displayed at all.
         # (This step was missing in the previous fix, which only added to_json_safe() -- that

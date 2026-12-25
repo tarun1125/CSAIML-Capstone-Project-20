@@ -1,6 +1,6 @@
-"""Client for the DEPLOYED RAG service (service/app.py on Azure Container Apps).
+"""Client for the DEPLOYED RAG service (apps/service/app.py on Azure Container Apps).
 
-Used by the "RAG on Azure" tab of demo_ui/app.py. The service URL and API key
+Used by the "RAG on Azure" tab of apps/demo/app.py. The service URL and API key
 come from the environment (AZURE_SERVICE_URL, SERVICE_API_KEY) or, failing
 that, from Azure itself via the az CLI and the resource names in the gitignored
 azure.env -- the key is read from Key Vault into memory and never written or

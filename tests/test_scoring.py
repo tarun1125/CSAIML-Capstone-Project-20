@@ -94,7 +94,7 @@ def test_unprojected_id_breaks_the_match():
 # characterization tests -- they document the scorer's blind spots so a
 # future tightening is visible as a deliberate assertion flip rather than a
 # surprise. Each corresponds to a confirmed case in
-# evaluation/audit_false_positives.py.
+# src/nl2mongo/evaluation/audit_false_positives.py.
 # ---------------------------------------------------------------------------
 
 def test_fp_empty_matches_empty():

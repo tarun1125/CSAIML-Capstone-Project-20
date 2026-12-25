@@ -19,12 +19,12 @@ metrics moved and execution accuracy did not?
 
 | Piece | Where | Value |
 |---|---|---|
-| Exemplar pool | `rag/data/fewshot_metadata.json` | 1,213 exemplars, 23 databases |
-| Held-out cases | `rag/data/rag_test.json` | 304 |
+| Exemplar pool | `data/retrieval/fewshot_metadata.json` | 1,213 exemplars, 23 databases |
+| Held-out cases | `data/questions/rag_test.json` | 304 |
 | A0 retrieval | FAISS `IndexFlatIP`, MiniLM on `question` only | exact cosine |
-| A0 retrieval metrics | `results/retrieval_eval_faiss.json` | recall@5 0.9638 · MRR@10 0.9288 · nDCG@10 0.8928 · db vote@10 0.8487 (258/304) · db rank-1 0.9046 (275/304) |
-| A0 execution (vote, FK on) | `rag/data/qwen_rag_fk_k10_execution_results.json` | **143/304** |
-| A0 execution (rank-1, FK on) | `rag/data/qwen_rag_rank1_k10_execution_results.json` | 149/304 |
+| A0 retrieval metrics | `results/comparisons/retrieval/retrieval_eval_faiss.json` | recall@5 0.9638 · MRR@10 0.9288 · nDCG@10 0.8928 · db vote@10 0.8487 (258/304) · db rank-1 0.9046 (275/304) |
+| A0 execution (vote, FK on) | `results/current/rag_vote/qwen_rag_fk_k10_execution_results.json` | **143/304** |
+| A0 execution (rank-1, FK on) | `results/current/rag_closest/qwen_rag_rank1_k10_execution_results.json` | 149/304 |
 | Azure index | `srch-capstone-22b895` / `fewshot-exemplars` | same 1,213 docs, **FAISS's own vectors**, exhaustive KNN cosine, BM25 on `question` only (`en.microsoft`) |
 | Oracle noise floor | README | ≈0.4% (1 in 277 flipped on a tie) |
 
@@ -53,7 +53,7 @@ metrics moved and execution accuracy did not?
   `docs/AZURE-PLAN.md`, Phase 3.)*
 
 > **[DEVIATION] 2026-09-26, decided after Gate 1 and before any A2 result.**
-> Gate 1 (`results/retrieval_eval_azure-vector.json`): **298/304 identical**, 6 same set/different
+> Gate 1 (`results/comparisons/retrieval/retrieval_eval_azure-vector.json`): **298/304 identical**, 6 same set/different
 > order, **0 different sets**, and **6/6 mismatches on an exact cosine tie**. So the count criterion
 > (≥ 300) **failed** and the tie criterion **passed**.
 > **Cause:** all six mismatches are one exemplar pair with identical question text, *"How many
@@ -110,15 +110,15 @@ Azure retriever was evaluated**. Only the table above counts.
 ## 7. Procedure (commands)
 
 ```bash
-python rag/eval_retriever.py --retriever faiss            # positive control, must pass
-python rag/eval_retriever.py --retriever azure-vector     # Gate 1 + Gate 2 (A1)
-python rag/eval_retriever.py --retriever azure-hybrid     # Gate 2 (A2) -- only if Gate 1 passed
-python rag/build_prompts.py --retriever azure-hybrid 10
-python rag/build_prompts.py --retriever azure-hybrid --db-policy rank1 10
-python rag/generate_rag_mlx.py --prompts-path rag/data/rag_prompts_azhyb_k10.json \
-    --output rag/data/qwen_rag_mlx_azhyb_k10_results.json          # overnight, fresh --output
-# add "azhyb_k10" (and "rank1_azhyb_k10") to ARMS in rag/score_rerank_arms.py, then:
-python rag/score_rerank_arms.py azhyb_k10
+python -m nl2mongo.rag.eval_retriever --retriever faiss            # positive control, must pass
+python -m nl2mongo.rag.eval_retriever --retriever azure-vector     # Gate 1 + Gate 2 (A1)
+python -m nl2mongo.rag.eval_retriever --retriever azure-hybrid     # Gate 2 (A2) -- only if Gate 1 passed
+python -m nl2mongo.rag.build_prompts --retriever azure-hybrid 10
+python -m nl2mongo.rag.build_prompts --retriever azure-hybrid --db-policy rank1 10
+python -m nl2mongo.rag.generate_rag_mlx --prompts-path results/comparisons/rag_hybrid_search/rag_prompts_azhyb_k10.json \
+    --output results/comparisons/rag_hybrid_search/qwen_rag_mlx_azhyb_k10_results.json          # overnight, fresh --output
+# add "azhyb_k10" (and "rank1_azhyb_k10") to ARMS in src/nl2mongo/rag/score_rerank_arms.py, then:
+python -m nl2mongo.rag.score_rerank_arms azhyb_k10
 ```
 McNemar vs A0: the snippet in `docs/AZURE-PLAN.md` Phase 3 step 5 (A0 = `qwen_rag_fk_k10_execution_results.json`).
 

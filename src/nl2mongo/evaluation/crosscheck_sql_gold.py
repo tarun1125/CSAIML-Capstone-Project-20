@@ -4,7 +4,7 @@
 #
 # What this verifies, and what it does not
 # ----------------------------------------
-# data/reference_queries.json holds 1,517 hand-written NL -> PyMongo pairs.
+# data/questions/reference_queries.json holds 1,517 hand-written NL -> PyMongo pairs.
 # 1,396 of them are Spider-derived, and every one of those matches a Spider
 # example on (db_id, question text) exactly -- so Spider's gold SQL for the
 # same question is recoverable. Running that SQL against Spider's SQLite and
@@ -15,11 +15,11 @@
 # It answers "is the gold PyMongo query asking the same question as the NL?"
 # It does NOT audit the SCORER -- a permissive result comparison letting a
 # wrong MODEL query through is a separate problem, covered by
-# evaluation/audit_false_positives.py. The two are complementary and neither
+# src/nl2mongo/evaluation/audit_false_positives.py. The two are complementary and neither
 # substitutes for the other.
 #
 # Nothing here touches Atlas. The Mongo side is read from the already-executed
-# data/gold_results.json; only the SQL side is executed, and SQLite is local.
+# data/questions/gold_results.json; only the SQL side is executed, and SQLite is local.
 #
 # A disagreement is a case to READ, not automatically a broken gold query.
 # The two stores are not identical by construction -- the SQLite -> MongoDB
@@ -35,9 +35,9 @@
 # a genuine semantic difference rather than a formatting one.
 #
 # Usage:
-#   python evaluation/crosscheck_sql_gold.py
-#   python evaluation/crosscheck_sql_gold.py --spider-root ../spider_data --limit 200
-#   python evaluation/crosscheck_sql_gold.py --databases college_1,college_2
+#   python -m nl2mongo.evaluation.crosscheck_sql_gold
+#   python -m nl2mongo.evaluation.crosscheck_sql_gold --spider-root ../spider_data --limit 200
+#   python -m nl2mongo.evaluation.crosscheck_sql_gold --databases college_1,college_2
 
 import argparse
 import json

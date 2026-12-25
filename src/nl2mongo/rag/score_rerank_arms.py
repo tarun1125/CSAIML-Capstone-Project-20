@@ -1,7 +1,7 @@
 # Execution scoring for the reranking experiment's §5 arms.
 #
 # Normalizes each arm's raw generations and runs them against the live Atlas
-# cluster through evaluation/execute_queries.run_model -- the SAME scoring path
+# cluster through nl2mongo.evaluation.execute_queries.run_model -- the SAME scoring path
 # score_rag.py uses, imported rather than reimplemented. A second scoring
 # implementation is the one thing that could make this experiment's central
 # comparison meaningless: if the arms were scored even slightly differently, the
@@ -10,11 +10,11 @@
 # Needs a real Atlas connection -- run locally, same as execute_gold.py.
 #
 # Usage:
-#   python rag/score_rerank_arms.py             # every arm that has generations
-#   python rag/score_rerank_arms.py k5 rerankQ_k5
+#   python -m nl2mongo.rag.score_rerank_arms             # every arm that has generations
+#   python -m nl2mongo.rag.score_rerank_arms k5 rerankQ_k5
 #
-# Output per arm: rag/data/qwen_rag_<arm>_normalized.json and
-# rag/data/qwen_rag_<arm>_execution_results.json. eval_retrieval.py
+# Output per arm: results/<run>/qwen_rag_<arm>_normalized.json and
+# results/<run>/qwen_rag_<arm>_execution_results.json. eval_retrieval.py
 # --with-execution reads the latter.
 
 import json
@@ -28,7 +28,7 @@ from nl2mongo.evaluation.execute_queries import connect, run_model  # noqa: E402
 
 # label -> raw generations file. The K=10 bi-encoder arm is deliberately absent:
 # its FK-on case-level results already exist as
-# rag/data/qwen_rag_fk_k10_execution_results.json (143/304), the baseline every
+# results/current/rag_vote/qwen_rag_fk_k10_execution_results.json (143/304), the baseline every
 # arm here is compared against. NOT qwen_rag_execution_results_mlx.json: that is
 # the no-FK run (141/304) -- see CANONICAL_ARTIFACTS.md. Regenerating the
 # baseline would risk moving it underneath the comparison.
@@ -47,7 +47,7 @@ ARMS = {
     "azhyb_k10": "qwen_rag_mlx_azhyb_k10_results.json",
     "rank1_azhyb_k10": "qwen_rag_mlx_rank1_azhyb_k10_results.json",
     # Phase 4, arm G1: A0's exact prompts, generator swapped to gpt-4o on Azure
-    # OpenAI (rag/generate_rag_aoai.py). Output files keep this script's
+    # OpenAI (src/nl2mongo/rag/generate_rag_aoai.py). Output files keep this script's
     # qwen_rag_<label>_* naming for every arm; the label says which generator.
     "aoai_gpt4o_k10": "aoai_gpt4o_k10_results.json",
     "aoai_gpt4o_rank1_k10": "aoai_gpt4o_rank1_k10_results.json",

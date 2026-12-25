@@ -1,7 +1,7 @@
 # Does a SIMILARITY-WEIGHTED vote keep the vote's noise-averaging while fixing
 # the pool-frequency degeneracy that makes the unweighted vote lose to rank-1?
 #
-# Complements rag/analyze_vote_policies.py, which asks which AGGREGATION to use
+# Complements src/nl2mongo/rag/analyze_vote_policies.py, which asks which AGGREGATION to use
 # (vote vs restricted tie-break vs pure rank-1). This asks a different question:
 # given that we aggregate, what should each neighbour's vote be WORTH?
 #
@@ -37,7 +37,7 @@
 # the pool-frequency prior; only a weighting sharp enough to be dominated by its
 # maximum escapes it.
 #
-#   python rag/analyze_vote_weighting.py
+#   python -m nl2mongo.rag.analyze_vote_weighting
 
 import json
 import math
@@ -51,7 +51,7 @@ PROMPTS = result_file("rag_prompts.json")
 def unweighted_vote(dbs, sims):
     """build_prompts.py's current policy, replicated exactly -- including the
     tie-break that returns neighbour[0] without checking it is among the tied
-    databases. See rag/eval_retrieval.py for why that is replicated, not fixed."""
+    databases. See src/nl2mongo/rag/eval_retrieval.py for why that is replicated, not fixed."""
     counts = Counter(dbs)
     top = max(counts.values())
     tied = [d for d, c in counts.items() if c == top]
@@ -65,7 +65,7 @@ def rank1(dbs, sims):
 def weighted(weight_fn):
     """argmax over sum of per-neighbour weights. Ties break to the better-ranked
     database, so the policy is reproducible across runs -- same convention as
-    rag/rerank.py's rerank_order()."""
+    src/nl2mongo/rag/rerank.py's rerank_order()."""
     def policy(dbs, sims):
         totals = defaultdict(float)
         best_rank = {}

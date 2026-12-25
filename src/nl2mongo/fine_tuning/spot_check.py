@@ -2,7 +2,7 @@
 # fuse -> GGUF -> Ollama pipeline (see fine_tuning/README.md "Next stage").
 #
 # Runs the fine-tuned model on a handful of the 61 TRUE held-out cases
-# (fine_tuning/data/holdout_eval_cases.json) and prints the generated query
+# (data/training/6_databases/holdout_eval_cases.json) and prints the generated query
 # next to the gold query, so you can eyeball whether the adapter is
 # producing plausible PyMongo -- not a scored metric, just "does this look
 # sane before we spend 20+ minutes on GGUF conversion."
@@ -14,9 +14,9 @@
 # already flagged elsewhere in this repo's code-smell review.
 #
 # Usage:
-#   python fine_tuning/spot_check.py                # first 3 holdout cases
-#   python fine_tuning/spot_check.py --n 5           # first 5
-#   python fine_tuning/spot_check.py --adapter-path fine_tuning/adapters_smoketest
+#   python -m nl2mongo.fine_tuning.spot_check                # first 3 holdout cases
+#   python -m nl2mongo.fine_tuning.spot_check --n 5           # first 5
+#   python -m nl2mongo.fine_tuning.spot_check --adapter-path fine_tuning/adapters_smoketest
 #
 # Results are always written to fine_tuning/spot_check_output.<timestamp>.json
 # (overwritten per run is NOT done -- each run gets its own timestamped file,
@@ -39,7 +39,7 @@ log = logging.getLogger("fine_tuning.spot_check")
 MODEL = "mlx-community/Qwen2.5-Coder-1.5B-Instruct-bf16"
 
 # Generation post-processing and confidence capture now live in
-# fine_tuning/generation_utils.py -- they are used by all three arms and by
+# src/nl2mongo/fine_tuning/generation_utils.py -- they are used by all three arms and by
 # the demo UI, so a CLI sanity-check script was the wrong home for them.
 # Re-exported here under their original names so every existing
 # `from spot_check import clean` / `STOP_MARKERS` / `generate_with_logprobs`
@@ -108,7 +108,7 @@ def main():
     log.info("Saved results -> %s", out_path)
     log.info("Done. This is a visual sanity check only -- NOT a scored metric. "
               "The real number comes from running the fused/GGUF/Ollama model "
-              "through evaluation/execute_queries.py against all 61 cases.")
+              "through src/nl2mongo/evaluation/execute_queries.py against all 61 cases.")
 
 
 if __name__ == "__main__":
