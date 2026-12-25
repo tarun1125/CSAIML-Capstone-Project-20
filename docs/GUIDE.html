@@ -161,6 +161,7 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding-top:14px;color:v
   <button class="tab" data-tab="azure">Run it: Azure</button>
   <button class="tab" data-tab="interview">Interview</button>
   <button class="tab" data-tab="files">Files &amp; glossary</button>
+  <button class="tab" data-tab="cicd">CI/CD</button>
   <button class="tab all" type="button">Show all (search / print)</button>
 </nav>
 
@@ -1095,6 +1096,55 @@ az resource list -o table                      # must print nothing</pre>
 <tr><td><b>Vote policy</b></td><td>The most common database among the 10 neighbours (the default).</td></tr>
 </tbody></table></div>
 </section>
+
+<section class="pane" id="p-cicd" hidden>
+<h2>CI/CD</h2>
+
+<div class="callout"><div class="lab">Status, checked 27 Sep 2026</div>
+<p><b>No CI workflow</b> in this repo; the 178 tests run locally with <code>pytest</code>. There <b>is</b> scripted <b>CD</b>: <code>infra/deploy.sh</code> built and deployed the Azure service. The resource group is now deleted, so the script can't be re-run without recreating everything (the NAT Gateway alone is about $1/day).</p></div>
+<h3>How <code>infra/deploy.sh</code> ships a version (152 lines, re-runnable)</h3>
+<ol>
+<li><b>Idempotent:</b> every create is guarded by "does it exist?" (<code>exists az ... show || az ... create</code>), so re-running is safe. <code>TAG=v2 ./infra/deploy.sh</code> builds and rolls out a new image.</li>
+<li><b>Clean build context:</b> <code>git archive HEAD</code> exports only committed files to a temp folder, because the first deploy uploaded the working directory and untracked secret files couldn't be ruled out. It warns if service code has uncommitted changes (they won't be in the build).</li>
+<li><b>Cloud build:</b> <code>az acr build</code> builds the image inside Azure Container Registry, so no local Docker is needed.</li>
+<li><b>Secrets:</b> Key Vault (RBAC). The Atlas read-only URI and a generated service API key are stored there; the app reads them as <b>Key Vault references</b> through its <b>system-assigned managed identity</b>. No keys in environment variables or in the image.</li>
+<li><b>Least-privilege roles for the identity:</b> AcrPull, Key Vault Secrets User, Search Index Data Reader, Cognitive Services OpenAI User.</li>
+<li><b>Network:</b> VNet + NAT Gateway, so the app has one static egress IP to allowlist in Atlas; ingress restricted to your IP.</li>
+<li><b>Rollout:</b> <code>az containerapp update --image ...:TAG</code> creates a new <b>revision</b>. <code>pause.sh</code> / <code>resume.sh</code> scale to zero and back.</li>
+</ol>
+<h3>The Dockerfile's choices</h3>
+<ul><li>CPU-only torch from its own index (a much smaller image).</li>
+<li>The MiniLM embedding model is <b>baked in at build time</b> and Hugging Face is set offline, so a cold start never waits on a download.</li>
+<li>Runs as a <b>non-root</b> user (uid 10001).</li></ul>
+<h3>Honest gaps, and what you'd add</h3>
+<ul>
+<li>Nothing runs the tests before a deploy. You'd add a GitHub Actions workflow: tests on every PR; on a tag, log in to Azure with <b>OIDC federated credentials</b> (<code>azure/login</code>, no stored password) and run the deploy.</li>
+<li><b>Rollback:</b> Container Apps keeps old revisions. Either shift traffic back to the previous revision, or re-run the script with the previous <code>TAG</code>.</li>
+<li>The script is imperative Azure CLI. <b>Infrastructure as code</b> (Bicep or Terraform) would make the environment declarative and reviewable.</li>
+</ul>
+
+<h3>CI/CD from zero (same in every guide)</h3>
+<ul>
+<li><b>CI (continuous integration):</b> every push or pull request is built and checked by a machine, the same way every time. The point is to catch a break within minutes, on the branch that caused it, before it reaches <code>main</code>.</li>
+<li><b>CD</b> means two different things, and interviewers notice if you mix them up. <b>Continuous delivery</b>: every green build <i>could</i> go to production, but a person presses the button. <b>Continuous deployment</b>: every green build <i>does</i> go out automatically.</li>
+<li><b>GitHub Actions anatomy:</b> a YAML file in <code>.github/workflows/</code>. <b>Triggers</b> (<code>on:</code> push, pull_request, a tag, a schedule, a manual <code>workflow_dispatch</code>) → <b>jobs</b> (run in parallel on fresh machines called <b>runners</b>, e.g. <code>ubuntu-latest</code>, <code>macos-14</code>) → <b>steps</b> (either a reusable <code>uses:</code> action or a shell <code>run:</code>). <b>Secrets</b> are encrypted and masked in logs; <b>variables</b> are plain config. <b>Branch protection / required checks</b> stop a merge until named jobs are green.</li>
+<li><b>Jenkins anatomy:</b> a <code>Jenkinsfile</code> in the repo describes stages; <b>agents</b> run them; a <b>shared library</b> lets a platform team own one pipeline that many repos call with a single line.</li>
+<li><b>The usual Python gates, cheapest first:</b> install from the lockfile exactly (<code>uv sync --frozen</code>: fail rather than silently resolve new versions) → lint (<code>ruff check</code>) → format check (<code>ruff format --check</code>) → type check (<code>mypy</code>) → tests (<code>pytest</code>) → dependency audit (<code>pip-audit</code>) or SAST (static security scanning).</li>
+<li><b>What's different for ML/LLM code:</b> CI must be <b>hermetic</b> (no API keys, no live database, no network model calls), so evaluations run against <b>committed fixtures</b>. A <b>regression gate</b> compares today's code with a saved baseline, ideally with a paired statistical test rather than a raw threshold. Watch for <b>flaky</b> tests (randomness, time, network).</li>
+<li><b>Deployment vocabulary:</b> build an <b>image</b> → push it to a <b>registry</b> → <b>roll out</b> a new version → <b>health checks</b> decide whether it's alive (liveness) and ready for traffic (readiness) → <b>rollback</b> to the previous version if not. <b>Promotion</b> moves one build through dev → test → prod. Secrets come from a vault via an <b>identity</b> (managed identity, IRSA, OIDC), never baked into the image.</li>
+</ul>
+<h3>Interview</h3>
+
+<details class="qa"><summary>What happens when you open a pull request?</summary><div><p>Walk the pipeline in order for one of your projects: trigger, install from the lockfile, lint, format, types, tests, then the gate specific to that project (the eval gate, the audit, the import lint). Say which ones block the merge.</p></div></details>
+<details class="qa"><summary>How do you test LLM code in CI without API keys?</summary><div><p>You don't call the model in CI. Record the inputs and outputs once, commit them as a fixture, and replay today's code over them. Live-model evaluation runs separately and on purpose, with its cost and non-determinism known.</p></div></details>
+<details class="qa"><summary>A test passes locally and fails in CI. What do you check?</summary><div><p>Differences in environment: dependency versions (is the lockfile used?), OS and architecture, time and timezone, missing files or credentials, test order and shared state, network. Reproduce with the exact CI command.</p></div></details>
+<details class="qa"><summary>Continuous delivery vs continuous deployment?</summary><div><p>Delivery: always releasable, a human approves the release. Deployment: every green build ships automatically. Most regulated places (banks) do delivery with an approval step.</p></div></details>
+</section>
+
+
+
+
+
 <footer>Written 26 Sep 2026 against branch azure-deploy. Every command, file, number and default in this guide was checked against the repository that day. Sources for deeper reading: CANONICAL_ARTIFACTS.md, docs/FINDING-*.md, docs/AZURE-PLAN.md.</footer>
 </div>
 <script>

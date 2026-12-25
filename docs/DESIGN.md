@@ -63,12 +63,12 @@ The other two approaches skip retrieval. The baseline sees every schema at once 
 - **Some reference answers are debatable.** 89.7% agree with Spider's original SQL; 43 of the 145 disagreements have no known cause (`README.md:263-282`).
 - **389 pairs have no difficulty label,** 79 of them in the test set (`README.md:124-126` for the 79; count the empty `complexity` values in `data/reference_queries.json` for the 389).
 - **Old and current files sit side by side.** Trust `CANONICAL_ARTIFACTS.md`, not the file name.
+- **On a Mac, `faiss` can crash Python.** It and `torch` each load their own OpenMP library. The tests pass with `scikit-learn` 1.9.0 installed and crash without it, so `requirements-verify.in` pins it. Why that version helps is UNKNOWN.
 - **Some docs are out of date.** `docs/AZURE-PLAN.md:3` says phases 0–2 are done; `:611-614` says everything is done and deleted. `README.md:680` says 47 tests; that file now has 57. Code comments cite `docs/BACKLOG.md`, which is not in the repo.
 
 ## UNKNOWN
 
 - Which script made the current test split. Git history shows all 61 earlier test questions were kept when it grew to 304 (commits `b98d62e`, `0c9707d`), but the committed script gives a different split (`rag/build_split.py:59-64`).
-- Why freshly installed packages crash one test file (`CLAUDE.md`, "Set up").
 - Whether the published small-model scores still reproduce today. They were recounted from saved files on 2026-12-25, not re-run.
 - Whether the Atlas data still matches what was scored.
 - Whether the service can handle load. No load test is in the repo.

@@ -16,24 +16,23 @@ Turns a plain-English question into a MongoDB (PyMongo) query, and measures whic
 
 Python 3.12 (`service/Dockerfile:7`). Local model runs need an Apple Silicon Mac (`requirements.txt:76`).
 
-- **On the owner's Mac:** `source .venv/bin/activate`. This works. `.venv` is not in git (`.gitignore:7`).
-- **Anywhere else, there is no committed recipe that fully works** (checked 2026-12-25). `pip install -r requirements.txt` fails: `codebleu` and `tree-sitter` conflict (`requirements.txt:54-74`), and `fastapi` and `httpx`, which `tests/test_service.py` needs, are not listed. The closest route:
+- **To run the checks, on any Mac (Apple Silicon) or Linux machine:**
 
 ```bash
-grep -v '^codebleu' requirements.txt > "${TMPDIR:-/tmp}/reqs.txt"
-pip install torch==2.13.0 fastapi httpx -r "${TMPDIR:-/tmp}/reqs.txt"
-pip install --no-deps codebleu==0.7.0
+python3.12 -m venv .venv-verify
+.venv-verify/bin/pip install --require-hashes --only-binary :all: -r requirements-verify.txt
 ```
 
-With that route `tests/test_retrievers.py` crashes inside faiss; the other four test files pass. Installing the exact versions from `pip freeze` of the owner's `.venv` passes everything. Root cause: UNKNOWN.
+- **For model runs, on the owner's Mac:** `source .venv/bin/activate`. `.venv` is not in git (`.gitignore:7`).
+- **Do not use `pip install -r requirements.txt`.** It fails: `codebleu` and `tree-sitter` conflict (`requirements.txt:54-74`).
 
 ## Test
 
 ```bash
-python -m pytest tests/ -q     # 202 passed, 2026-12-25; no network, database or model needed
+.venv-verify/bin/python scripts/verify.py     # everything, under a minute; no keys, database or paid service
 ```
 
-There is no CI, so run this yourself before every commit.
+Run it before every commit. Every pull request runs the same command (`.github/workflows/verify.yml`). What it checks and cannot check: `.claude/skills/verify/SKILL.md`. For the tests alone: `python -m pytest tests/ -q`.
 
 ## Run
 
@@ -62,3 +61,5 @@ There is no CI, so run this yourself before every commit.
 - **Reference answers:** `data/reference_queries.json`, `data/gold_results.json`
 - **Test questions:** `rag/data/rag_test.json`
 - **Published results and their inputs:** every committed file in `data/`, `rag/data/`, `results/`, `outputs/`, `rag/outputs/`, `fine_tuning/outputs/`, `fine_tuning/data/` and `fine_tuning/data_23db/`, plus `rag/schema_cards.json`
+
+`scripts/frozen.sha256` lists their hashes, and the checks fail if one changes. **Never run `scripts/verify.py --write-frozen-list` to make a failure go away;** it needs the owner's approval.

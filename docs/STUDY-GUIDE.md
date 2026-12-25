@@ -225,3 +225,11 @@ every technical round:
 - ❌ "Azure AI Search improved accuracy." It didn't: 148 vs 143, p = 0.49. It's an infrastructure choice.
 - ❌ "gpt-4o scored 198" as an exact number. Say ~198 ± a few; it isn't bit-reproducible.
 - ❌ "Production." It's a deployed demo service behind an IP allowlist, with no real users.
+
+---
+
+## CI/CD (added 27 Sep 2026)
+
+No CI workflow; the 178 tests run locally (`pytest`). Deployment (CD) is `infra/deploy.sh`: idempotent Azure CLI, `git archive` clean build context, `az acr build`, Key Vault references through a managed identity, a new Container Apps revision per `TAG`. Gaps to own: nothing runs the tests before a deploy; you'd add GitHub Actions with OIDC login to Azure, and rollback by revision.
+
+The full version, with CI/CD fundamentals and interview questions, is the **CI/CD tab of `docs/GUIDE.html`**, which is the most complete and current guide for this project.
