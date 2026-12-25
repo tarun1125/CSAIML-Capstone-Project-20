@@ -20,8 +20,8 @@ graph LR
 | Build the prompt | `rag/build_prompts.py:427` | Examples plus that database's full schema |
 | Generate | `rag/generate_rag_mlx.py`, `rag/aoai_client.py:85` | Local Qwen 1.5B, or gpt-4o |
 | Normalise | `normalize.py` | Turns Mongo-shell habits into valid Python |
-| Safety check | `evaluation/execute_queries.py:197` | See `docs/SECURITY.md` |
-| Score | `evaluation/execute_queries.py:350` | Compares rows, ignoring order and, as a fallback, column names (`:371-384`) |
+| Safety check | `evaluation/execute_queries.py:239` | See `docs/SECURITY.md` |
+| Score | `evaluation/execute_queries.py:397` | Compares rows, ignoring order and, as a fallback, column names (`:418-431`) |
 
 The other two approaches skip retrieval. The baseline sees every schema at once (`generate_baseline_mlx.py`). The fine-tuned model uses a trained adapter (`fine_tuning/generate_predictions_23db.py`).
 

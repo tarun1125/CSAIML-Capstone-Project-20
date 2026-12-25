@@ -201,3 +201,69 @@ def test_arithmetic_blowup_rejected(query):
 ])
 def test_plain_arithmetic_still_allowed(query):
     assert_allowed(query)
+
+
+# ---------------------------------------------------------------------------
+# A method reached without being called directly.
+#
+# ALLOWED_METHODS is only consulted for `<expr>.method(...)`. A method that is
+# passed as a value, or called through a list, a lambda or a := name, was never
+# looked at. Found 2026-12-25: the first three below were accepted, and ran
+# delete_many / drop / dropDatabase against a mock database.
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("query", [
+    'sorted([{}], key=db.c.delete_many)',
+    '[db.c.drop][0]()',
+    'sorted(["dropDatabase"], key=db.command)',
+    '{"a": db.c.drop}["a"]()',
+    '(db.c.drop,)[0]()',
+    '(db.c.drop if 1 else 1)()',
+    '(db.c.drop or 1)()',
+    '(len := db.c.drop)()',
+    '(lambda: db.c.drop)()()',
+    'sorted([{}], key=db["c"].delete_many)',
+    'db.c.find({}, db.c.drop)',
+    'db.c.drop',
+    # dict() is refused by name because it hides operator names; these reach
+    # it, or another builtin, without calling it by name.
+    'db.c.aggregate([[dict][0]([("$out", "pwned")])])',
+    '[(len := dict), db.c.aggregate([len([("$out", "pwned")])])]',
+    'sorted([[1]], key=list)',
+    # Can build a huge string before Atlas is contacted, like "a" * 10**12.
+    'f"{1:>9999999999}"',
+])
+def test_indirect_method_or_builtin_rejected(query):
+    assert_rejected(query)
+
+
+def test_indirect_write_never_reaches_the_database():
+    from unittest.mock import MagicMock
+
+    from execute_queries import safe_eval_query
+
+    for query in ('sorted([{}], key=db.c.delete_many)', '[db.c.drop][0]()',
+                  'sorted(["dropDatabase"], key=db.command)'):
+        db = MagicMock()
+        with pytest.raises(ValueError, match="REJECTED"):
+            safe_eval_query(query, db)
+        assert db.mock_calls == [], query
+
+
+@pytest.mark.parametrize("query", [
+    'sorted(db.c.distinct("Maker"))',
+    'list(db.c.find({}))[0:1]',
+    'db.c.find({}).sort("Year", -1).limit(1)[0]["Name"]',
+    '[len(list(db.a.find({}))), db.b.count_documents({})]',
+    'db.c.find(filter={}, projection={"_id": 0}).sort([("a", 1), ("b", -1)])',
+    'db.aggregate([{"$match": {}}])',
+])
+def test_direct_reads_still_allowed(query):
+    assert_allowed(query)
+
+
+def test_every_reference_answer_is_accepted():
+    import json
+    cases = json.loads((REPO_ROOT / "data" / "reference_queries.json").read_text(encoding="utf-8"))
+    rejected = [c["id"] for c in cases if not check_query_is_safe(c["normalized_query"])[0]]
+    assert rejected == []

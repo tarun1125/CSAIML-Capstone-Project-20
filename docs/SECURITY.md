@@ -1,6 +1,6 @@
 # Security
 
-**The main danger:** a model writes code, and we run it with Python's `eval()` against a real database (`evaluation/execute_queries.py:233-237`, `service/pipeline.py:145`). Most controls exist because of this.
+**The main danger:** a model writes code, and we run it with Python's `eval()` against a real database (`evaluation/execute_queries.py:280-284`, `service/pipeline.py:145`). Most controls exist because of this.
 
 ## What we protect
 
@@ -16,14 +16,15 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 
 ## Controls in place
 
-**Every generated query,** in all three entry points, passes one check first (`evaluation/execute_queries.py:197-230`). **It stops ordinary mistakes but can be bypassed (risk 1), so do not treat it as a guarantee.** It:
+**Every generated query,** in all three entry points, passes one check first (`evaluation/execute_queries.py:239-277`). **It has had holes before (risk 1), so do not treat it as a guarantee.** It:
 
-- allows only listed names, and listed read methods when they are called directly (`:50-58`, `:210-218`)
+- allows only listed read methods and names (`:50-58`, `:252-260`)
+- allows only the syntax that saved queries use, and only direct calls (`:201-236`)
 - blocks write stages and server-side JavaScript inside a query at any depth (`:98-150`)
 - blocks routes to other databases (`:188`) and arithmetic that could freeze the machine (`:194`)
 - rejects what it cannot read, such as computed operator names (`:101-150`)
 
-`tests/test_query_safety.py` covers these with 55 tests.
+`tests/test_query_safety.py` covers these with 79 tests.
 
 **The API service adds** (`service/app.py`, `service/pipeline.py`):
 
@@ -39,7 +40,7 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 
 | # | Risk | What limits it | Gap |
 |---|---|---|---|
-| 1 | **A generated query writes to or deletes data.** The check looks at a method only when it is called directly, so a write method reached indirectly is accepted (`evaluation/execute_queries.py:210-212`). Confirmed on 2026-12-25 with a mock database: delete and drop calls ran | A read-only database user, when deployed | **Local runs use the login described as admin**, so nothing else stops it (`atlas_env.py:86-94`). No test covers this. None of the 7,109 different queries saved in `data/` and `rag/data/` names a write method |
+| 1 | **A generated query writes to or deletes data** | The check. Until 2026-12-25 it missed write methods that were not called directly; that is fixed and tested (`evaluation/execute_queries.py:208-236`). A read-only database user, when deployed | **Local runs use the login described as admin**, so the check is the only barrier (`atlas_env.py:86-94`). This was not the first hole found in it (`README.md:688-698`), so assume there may be more |
 | 2 | Pipeline steps outside the approved list get through | Writes and JavaScript are still blocked at any depth | The step list is only checked on a plainly written, top-level pipeline. `$currentOp` nested in `$facet` passed on 2026-12-25 (`evaluation/execute_queries.py:153-175`) |
 | 3 | A huge result fills memory | 50-row limit in the service | A plain outer `list(...)` is removed first, but a nested one, such as inside `sorted()`, loads everything before the limit applies (`service/pipeline.py:67-79`, `:135`). Benchmark and demo have no limit |
 | 4 | A slow query ties up the database | Time limits: 60 s locally, 15 s in the service (`atlas_env.py:37`, `service/pipeline.py:183`) | No limit on the database side (`atlas_env.py:14-25`) |

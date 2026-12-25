@@ -23,7 +23,7 @@ The order is our reading of the docs. The owner has not confirmed it.
 1. **Correct answers, judged by running the query.** Text similarity is only a side metric: two approaches 12.8 points apart in accuracy scored almost the same on it (`README.md:347`, `:364-368`).
 2. **Fair comparisons.** Change one thing at a time. An early conclusion reversed once all approaches ran on the same software (`README.md:86-91`).
 3. **Honest reporting.** Predictions are written down first, and misses are reported as misses (`docs/FINDING-azure-retrieval.md:25-26`, `:102-112`).
-4. **Never harming the database.** Generated queries are meant to only read. The check that enforces this has a known hole (`docs/SECURITY.md`, risk 1).
+4. **Never harming the database.** Generated queries are meant to only read. A check enforces this, but it is not a guarantee (`docs/SECURITY.md`, risk 1).
 5. **Cost and speed.** These are measured, but come last: about $0.005 and 1.7 seconds per question on the hosted version (`README.md:513-516`).
 
 ## Where it stands

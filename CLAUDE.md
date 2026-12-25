@@ -30,7 +30,7 @@ With that route `tests/test_retrievers.py` crashes inside faiss; the other four 
 ## Test
 
 ```bash
-python -m pytest tests/ -q     # 178 passed, 2026-12-25; no network, database or model needed
+python -m pytest tests/ -q     # 202 passed, 2026-12-25; no network, database or model needed
 ```
 
 There is no CI, so run this yourself before every commit.
@@ -50,12 +50,12 @@ There is no CI, so run this yourself before every commit.
 - **Do not follow "Reproducing a full run" in `README.md:706` as written.** Its default paths are committed result files.
 - **Never run `rag/build_split.py`.** It replaces the test set (`rag/build_split.py:83-86`); only 66 of 304 questions would stay the same.
 - **Never run `evaluation/execute_gold.py`.** It overwrites the reference answers (`:12`, `:76`).
-- **These also overwrite committed files:** `evaluation/execute_queries.py` run directly (`:505-523`), `normalize.py` without two file names (`:14-15`), `rag/build_prompts.py 10` (`:559-585`).
+- **These also overwrite committed files:** `evaluation/execute_queries.py` run directly (`:552-570`), `normalize.py` without two file names (`:14-15`), `rag/build_prompts.py 10` (`:559-585`).
 - **Always pass a new `--output`** to generation scripts. The defaults resume from finished files (`rag/generate_rag_mlx.py:84-107`).
 - **Score a new RAG run with `rag/score_rerank_arms.py <your_run>`,** after adding it to `ARMS`. Without a name it re-scores and overwrites every published run (`:63`). `rag/score_rag.py` overwrites published files (`docs/AZURE-PLAN.md:282-287`).
 - **`fine_tuning/generate_predictions_23db.py` defaults to the old, weaker adapter** (`:93`). Pass `--adapter-path fine_tuning/adapters_23db_1000iter`. Those weights are not in git (`.gitignore:33`).
 - **Keep `embed_utils` imported before `faiss`,** or Python can crash with no error (`rag/build_prompts.py:57`).
-- **Read `execution_accuracy`, not `status`.** `PASS` only means the query ran (`evaluation/execute_queries.py:443`).
+- **Read `execution_accuracy`, not `status`.** `PASS` only means the query ran (`evaluation/execute_queries.py:490`).
 
 ## Frozen files
 
