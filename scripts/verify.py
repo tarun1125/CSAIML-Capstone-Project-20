@@ -303,7 +303,11 @@ def differences(new, old, where=""):
         return [d for i, (n, o) in enumerate(zip(new, old)) for d in differences(n, o, f"{where}/{i}")]
     if isinstance(old, float) and isinstance(new, (int, float)):
         return [] if new == old or abs(new - old) <= 1e-5 else [f"{where}: {new}, saved {old}"]
-    return [] if new == old else [f"{where}: {str(new)[:80]!r}, saved {str(old)[:80]!r}"]
+    if new == old:
+        return []
+    new, old = str(new), str(old)
+    at = max(len(os.path.commonprefix([new, old])) - 20, 0)  # show where they part, not how they start
+    return [f"{where}: {new[at:at + 80]!r}, saved {old[at:at + 80]!r}"]
 
 
 def check_retrieval():
