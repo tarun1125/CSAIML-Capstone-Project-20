@@ -1,5 +1,10 @@
 # Fine-tuning stage — data prep
 
+> **Status, 25 Dec 2026: training is done.** The current model was trained on 23 databases for 1,000
+> steps and gets 103/304 (`results/current/finetuned_1000_steps/`); its weights are not in git. Everything
+> below is the original plan for the first model (6 databases, 200 steps), kept as history. That model
+> later got 20/61, the score marked "TBD" below. Don't compare it with 103/304: the test sets differ.
+
 LoRA fine-tuning of `Qwen/Qwen2.5-Coder-1.5B-Instruct` via MLX-LM, run
 locally on Tarun's M5 Pro MacBook (24GB unified memory). This folder holds
 the data-prep step only — training itself is the next stage.
@@ -81,7 +86,7 @@ future fine-tuned+RAG arm stays a clean addition later.
   Flagging it now so it isn't mistaken for an oversight if the LoRA run
   turns out sample-inefficient.
 
-## Next stage (training — smoke-tested, full run in progress/pending)
+## Next stage (original plan, since completed; the GGUF/Ollama step was not used for the current scores)
 
 Per the project's guide (already delivered): MLX-LM LoRA, rank=16 /
 alpha=32 (→ `scale=2.0`, see below), num-layers=16, batch=4, ~200
