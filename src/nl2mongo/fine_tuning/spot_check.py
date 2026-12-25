@@ -38,20 +38,8 @@ log = logging.getLogger("fine_tuning.spot_check")
 
 MODEL = "mlx-community/Qwen2.5-Coder-1.5B-Instruct-bf16"
 
-# Generation post-processing and confidence capture now live in
-# src/nl2mongo/fine_tuning/generation_utils.py -- they are used by all three arms and by
-# the demo UI, so a CLI sanity-check script was the wrong home for them.
-# Re-exported here under their original names so every existing
-# `from spot_check import clean` / `STOP_MARKERS` / `generate_with_logprobs`
-# call site keeps working unchanged.
-from nl2mongo.fine_tuning.generation_utils import (  # noqa: F401  re-export for backwards compatibility
-    STOP_MARKERS,
-    clean,
-    clean_with_logprobs,
-    confidence_fields,
-    generate_with_logprobs,
-    kept_char_mask,
-)
+from nl2mongo.fine_tuning.generation_utils import clean  # noqa: E402
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

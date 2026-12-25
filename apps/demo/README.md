@@ -15,7 +15,7 @@ model inference for Q&A.
   shortlisted example (`spider-chinook_1-13`) was dropped after re-checking.
 - `live_inference.py` — optional live model-calling wrapper. Reuses the
   repo's own prompt-building and generation code (src/nl2mongo/rag/build_prompts.py,
-  generate_baseline_mlx.py, src/nl2mongo/fine_tuning/spot_check.py, src/nl2mongo/evaluation/execute_queries.py)
+  generate_baseline_mlx.py, src/nl2mongo/fine_tuning/generation_utils.py, src/nl2mongo/evaluation/execute_queries.py)
   rather than reimplementing any of it, so a live answer is produced by the
   same code path that generated the reported benchmark numbers.
 - `app.py` — the Streamlit app itself: Baseline / RAG / Fine-Tuned / Compare

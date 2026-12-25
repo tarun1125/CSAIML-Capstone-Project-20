@@ -10,7 +10,7 @@ professor a genuinely new question, not just replay canned results.
 Design choice (explicitly not over-engineered): this module does NOT
 reimplement generation, prompt assembly, or scoring -- it imports and calls
 the exact functions the repo's own scripts already use (src/nl2mongo/rag/build_prompts.py,
-src/nl2mongo/rag/embed_utils.py, src/nl2mongo/evaluation/execute_queries.py, src/nl2mongo/fine_tuning/spot_check.py),
+src/nl2mongo/rag/embed_utils.py, src/nl2mongo/evaluation/execute_queries.py, src/nl2mongo/fine_tuning/generation_utils.py),
 via sys.path insertion, so a live demo answer is produced by the SAME code
 path that generated the reported benchmark numbers. Nothing here re-derives
 prompt text or generation parameters independently.

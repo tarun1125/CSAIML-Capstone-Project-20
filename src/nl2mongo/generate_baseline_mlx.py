@@ -70,7 +70,7 @@
 # unified on serving stack. Each record now carries mean_logprob /
 # sum_logprob / token_logprobs / n_gen_tokens, trimmed to the span clean()
 # keeps. Generation is unchanged -- see that script's docstring and
-# spot_check.generate_with_logprobs for why streaming is text-identical to
+# generation_utils.generate_with_logprobs for why streaming is text-identical to
 # the generate() call it replaces.
 #
 # Output feeds the same two steps every arm already uses:

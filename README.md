@@ -672,8 +672,8 @@ Two other housekeeping fixes in the same pass. `clean()`, `STOP_MARKERS`,
 `src/nl2mongo/fine_tuning/spot_check.py` — a CLI sanity-check script whose own docstring says it is
 "not a scored metric" — into `src/nl2mongo/fine_tuning/generation_utils.py`, which is what five scripts
 across all three arms and the demo UI were actually importing. Same functions, byte-identical
-post-processing; `spot_check.py` re-exports the names, so any older call site or notebook
-still works. And `data/questions/reference_queries.json`'s `complexity` field used three spellings for
+post-processing; older code must import them from `generation_utils.py`, because
+`spot_check.py` no longer passes them on. And `data/questions/reference_queries.json`'s `complexity` field used three spellings for
 one bucket — 16 `high` and 12 `complex` alongside 148 `hard`. Normalized at the source to
 `hard` (176). The visualization scripts already mapped `high`/`complex` → `hard`, so the
 by-complexity table is unchanged, verified: Easy 75 / Medium 111 / Hard 39 / Unknown 79.

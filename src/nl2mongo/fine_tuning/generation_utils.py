@@ -11,8 +11,7 @@
 # look sane" misrepresented what it is.
 #
 # Moved here unchanged -- same functions, same behavior, byte-identical
-# post-processing. spot_check.py re-exports these names, so any call site or
-# notebook still saying `from spot_check import clean` keeps working.
+# post-processing. Import these names from here, not from spot_check.py.
 
 import logging
 

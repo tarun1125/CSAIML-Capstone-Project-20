@@ -33,14 +33,14 @@
 # from these artifacts. Generation itself is UNCHANGED: mlx_lm 0.31.3's
 # `generate()` is literally `"".join(r.text for r in stream_generate(...))`,
 # so streaming to capture per-step logprobs runs the identical decode path
-# and produces identical text (see spot_check.generate_with_logprobs).
+# and produces identical text (see generation_utils.generate_with_logprobs).
 #
 # The logprobs are trimmed to the span clean() keeps, NOT recorded over the
 # whole raw generation. This matters more than it looks: because of mlx-lm
 # issue #973 the model keeps sampling past <|im_end|> to max_tokens, so a raw
 # generation is typically a short correct query followed by a long discarded
 # tail -- averaging over that tail would produce a "confidence" describing
-# text that was thrown away. See spot_check.clean_with_logprobs.
+# text that was thrown away. See generation_utils.clean_with_logprobs.
 #
 # Output feeds src/nl2mongo/rag/score_rerank_arms.py: add the arm to its ARMS dict
 # (label -> this --output filename), then `python -m nl2mongo.rag.score_rerank_arms
