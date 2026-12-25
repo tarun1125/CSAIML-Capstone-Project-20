@@ -52,7 +52,7 @@ Run it before every commit. Every pull request runs the same command (`.github/w
 - **Put new runs in `results/new/`,** as "Reproducing a full run" in `README.md` shows. File names must be unique across `results/`: code finds a file by name.
 - **Never run `src/nl2mongo/rag/build_split.py`.** It replaces the test set (`src/nl2mongo/rag/build_split.py:79-82`); only 66 of 304 questions would stay the same.
 - **Never run `src/nl2mongo/evaluation/execute_gold.py`.** It overwrites the reference answers (`:10`, `:74`).
-- **These also overwrite committed files:** `src/nl2mongo/evaluation/execute_queries.py` run directly (`:549-567`), `normalize.py` without two file names (`:14-15`), `src/nl2mongo/rag/build_prompts.py 10` (`:554-580`).
+- **These also overwrite committed files:** `src/nl2mongo/evaluation/execute_queries.py` run directly (`:549-567`), `normalize.py` without two file names (`:14-15`), `src/nl2mongo/rag/build_prompts.py 10` (`:492-518`).
 - **Always pass a new `--output results/new/…`** to generation scripts. The defaults resume from finished files (`src/nl2mongo/rag/generate_rag_mlx.py:81-104`).
 - **Score a new RAG run with `src/nl2mongo/rag/score_rerank_arms.py <your_run>`,** after adding it to `ARMS`. Without a name it re-scores and overwrites every published run (`:58`). `src/nl2mongo/rag/score_rag.py` overwrites published files (`docs/AZURE-PLAN.md:282-287`).
 - **`src/nl2mongo/fine_tuning/generate_predictions_23db.py` defaults to the old, weaker adapter** (`:91`). Pass `--adapter-path fine_tuning/adapters_23db_1000iter`. Those weights are not in git (`.gitignore:33`).

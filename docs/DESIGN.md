@@ -16,8 +16,8 @@ graph LR
 |---|---|---|
 | Embed | `src/nl2mongo/rag/embed_utils.py` | MiniLM; only the question text is embedded |
 | Find examples | `src/nl2mongo/rag/retrievers.py:72-99` | Exact search with FAISS, or Azure AI Search |
-| Pick the database | `src/nl2mongo/rag/build_prompts.py:378` | Vote of the 10 examples, or the closest one (`rank1`) |
-| Build the prompt | `src/nl2mongo/rag/build_prompts.py:426` | Examples plus that database's full schema |
+| Pick the database | `src/nl2mongo/rag/build_prompts.py:316` | Vote of the 10 examples, or the closest one (`rank1`) |
+| Build the prompt | `src/nl2mongo/rag/build_prompts.py:364` | Examples plus that database's full schema |
 | Generate | `src/nl2mongo/rag/generate_rag_mlx.py`, `src/nl2mongo/rag/aoai_client.py:80` | Local Qwen 1.5B, or gpt-4o |
 | Normalise | `normalize.py` | Turns Mongo-shell habits into valid Python |
 | Safety check | `src/nl2mongo/evaluation/execute_queries.py:238` | See `docs/SECURITY.md` |

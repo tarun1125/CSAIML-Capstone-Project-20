@@ -61,6 +61,13 @@
 # friends in that town. Asking only the one person standing closest to you
 # will not.
 #
+# The 3 tie-break cases fit the same story. All 3 ask about generic geography
+# ("How many cities are in Australia?", "...count of cities in each country",
+# "How many customers live in the city of Prague?"), and the tied databases
+# (world_1, car_1, apartment_rentals) attract any question mentioning a city
+# or country, each pulling only 3 of 10 neighbors. A tie at 3/10 means the
+# counting signal has collapsed, which is when rank-1 should be trusted.
+#
 # SCOPE -- what this script does NOT claim
 # ----------------------------------------
 # Database-retrieval accuracy is a diagnostic on step 2 of the pipeline. It
@@ -71,7 +78,8 @@
 # figures), none of which can be regenerated without the MLX/Qwen serving
 # stack. That swap is a real experiment with a real re-run cost, deliberately
 # NOT performed here. This script documents the evidence for it; it does not
-# silently make the change.
+# silently make the change. (Since measured as its own arm: rank-1 gets
+# 149/304 queries right against the vote's 143. See docs/FINDING-rank1-vote.md.)
 #
 # Usage:
 #   python -m nl2mongo.rag.analyze_vote_policies                       # default K=10 run
