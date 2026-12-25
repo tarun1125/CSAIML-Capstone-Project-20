@@ -774,7 +774,7 @@ python -m nl2mongo.rag.eval_retrieval --with-execution      # adds the execution
 <div class="step" id="cE2"><header><input type="checkbox" aria-label="done"><span class="num">E2</span><h4>Rank-1 and the vote-weighting sweep</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
 <pre>python -m nl2mongo.rag.build_prompts --db-policy rank1 10   # then B3 → B4 → B5
 python -m nl2mongo.rag.analyze_vote_weighting               # offline, ~1 second, no model, no Atlas</pre>
-<p>Expected: 149/304, 6 gained / 0 lost. The sweep prints the softmax-τ table. (Its header mentions <code>src/nl2mongo/rag/analyze_vote_policies.py</code>, which isn't in the repo; ignore that reference.)</p></div></div>
+<p>Expected: 149/304, 6 gained / 0 lost. The sweep prints the softmax-τ table. <code>python -m nl2mongo.rag.analyze_vote_policies</code> compares the vote with rank-1 the same way.</p></div></div>
 
 <h3>Part F — Audits, figures, extras</h3>
 <div class="step" id="cF1"><header><input type="checkbox" aria-label="done"><span class="num">F1</span><h4>Gold and scorer audits</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">

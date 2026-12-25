@@ -570,6 +570,8 @@ gpt-4o is about 96% of a warm request. App Insights' own spans match the app's s
 
 ### Running it
 
+**The service was deleted on 2026-09-26.** `deploy.sh` creates it again and **costs money**; the other commands need it running and **private access** to Azure.
+
 ```bash
 ./infra/deploy.sh          # create/update everything (names from the gitignored azure.env)
 ./infra/resume.sh          # start of a session: re-open ingress to MYIP, health-check
@@ -578,7 +580,7 @@ python apps/service/smoke.py smoke --n 50     # live-endpoint benchmark
 az group delete -n rg-capstone-rag --yes # teardown: everything lives in one resource group
 ```
 
-Locally, the same service runs with `SERVICE_API_KEY=… uvicorn service.app:app`, reading Azure
+Locally, the same service runs with `SERVICE_API_KEY=… uvicorn --app-dir apps service.app:app`, reading Azure
 and Atlas settings from `azure.env` / `atlas-credentials.env`.
 
 ## Visualizations
