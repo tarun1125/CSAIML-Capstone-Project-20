@@ -52,7 +52,7 @@ The other two approaches skip retrieval. The baseline sees every schema at once 
 - **Rerankers, hybrid search or vote weighting for accuracy.** The first two were tested and gave no reliable gain. Weighting was only simulated, and was no better than "closest example" (sources in `docs/PRODUCT.md`).
 - **A second copy of prompt, cleaning, safety or scoring code.** Import the existing one (`apps/service/pipeline.py:6-9`).
 - **Approximate search,** while the example pool is this small.
-- **A tighter scorer without approval.** It would change every published number. Tests record its known gaps on purpose (`README.md:717-723`).
+- **A tighter scorer without approval.** It would change every published number. Tests record its known gaps on purpose (`README.md:719-725`).
 - **A `.length` rewrite in `normalize.py` for gpt-4o alone.** It would change every approach (`docs/FINDING-azure-generator.md:139-140`).
 - **Two changes in one experiment.** Write the prediction first (`docs/EXPERIMENT-azure-retrieval.md:1-5`), change one thing (`README.md:508-509`), then compare case by case (`docs/AZURE-PLAN.md:289-290`).
 

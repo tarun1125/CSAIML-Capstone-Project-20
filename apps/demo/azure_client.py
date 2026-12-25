@@ -68,6 +68,12 @@ def target() -> dict:
     return _TARGET
 
 
+def _unreachable_hint() -> str:
+    if os.environ.get("AZURE_SERVICE_URL"):
+        return "check that AZURE_SERVICE_URL is right and your copy is running"
+    return "the service was deleted on 2026-09-26; redeploying (./infra/deploy.sh) costs money"
+
+
 def health(timeout: float = 10) -> dict:
     t = target()
     try:
@@ -81,7 +87,7 @@ def health(timeout: float = 10) -> dict:
         raise AzureServiceUnavailable(f"health check returned HTTP {exc.code}") from exc
     except (urllib.error.URLError, TimeoutError) as exc:
         raise AzureServiceUnavailable(
-            f"can't reach {t['url']} ({exc}) -- the service was deleted on 2026-09-26; redeploy with ./infra/deploy.sh"
+            f"can't reach {t['url']} ({exc}) -- {_unreachable_hint()}"
         ) from exc
 
 
@@ -102,4 +108,4 @@ def ask(question: str, execute: bool = True, timeout: float = 120) -> dict:
                  403: "your IP isn't allowed -- update MYIP and run ./infra/resume.sh"}
         raise AzureServiceUnavailable(f"HTTP {exc.code}: {hints.get(exc.code, detail)}") from exc
     except (urllib.error.URLError, TimeoutError) as exc:
-        raise AzureServiceUnavailable(f"request failed ({exc}) -- was the service redeployed (./infra/deploy.sh)?") from exc
+        raise AzureServiceUnavailable(f"request failed ({exc}) -- {_unreachable_hint()}") from exc
