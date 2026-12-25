@@ -30,6 +30,9 @@ import numpy as np
 from nl2mongo.rag.rerank import DEFAULT_TOP_N, CROSS_ENCODER_MODEL, build_candidates, load_cache, rerank_order, variant_key  # noqa: E402
 
 from nl2mongo.rag.embed_utils import MODEL_NAME as EMBED_MODEL_NAME  # noqa: E402
+# The vote's tie-break returns the rank-1 database even when it lost the vote. That is
+# deliberate; see the note above it in build_prompts.py. The 0.8487 check below guards it.
+from nl2mongo.rag.build_prompts import majority_vote_database  # noqa: E402
 from nl2mongo.rag.metrics_retrieval import summarize  # noqa: E402
 from nl2mongo.rag.relevance import binary_relevance, graded_relevance  # noqa: E402
 
@@ -53,38 +56,6 @@ BASELINE_EXECUTION_RESULTS = result_file("qwen_rag_fk_k10_execution_results.json
 KNOWN_DB_RETRIEVAL_ACCURACY = 0.8486842105263158
 
 log = logging.getLogger("rag.eval_retrieval")
-
-
-def majority_vote_database(neighbor_dbs: list[str]) -> str:
-    """A BYTE-FOR-BYTE replica of build_prompts.py's function of the same name.
-    Reimplemented rather than imported because importing build_prompts executes
-    its module-level `TOP_K = int(sys.argv[1])`, which would parse THIS script's
-    arguments and die. Twelve duplicated lines is the better trade -- and the
-    §3 sanity check below is what keeps the copy honest: if this ever drifts
-    from the original, the reconstructed accuracy stops matching the recorded
-    0.8487 and the run refuses to continue.
-
-    NOTE THE TIE-BREAK, which is not what its own docstring in build_prompts.py
-    describes. On a tie it returns `neighbor_dbs[0]` -- the rank-1 neighbour's
-    database -- WITHOUT checking that this database is among the tied ones. For
-    neighbours [A, B, B, C, C] the tied set is {B, C} but the function returns
-    A, a database that lost the vote outright.
-
-    This fires on exactly 3 of the 304 cases, and on all 3 the rank-1 database
-    was the correct one -- which is the entire difference between 258/304
-    (0.8487, the recorded value) and 255/304 (0.8388, what a tie-break
-    restricted to the tied set gives). Replicated here deliberately and NOT
-    corrected: this experiment measures the pipeline that exists, and changing
-    the vote while also changing the ranking would confound the two. Fixing it
-    is a separate change with its own before/after.
-    """
-    from collections import Counter
-    counts = Counter(neighbor_dbs)
-    top_count = max(counts.values())
-    tied = [db for db, c in counts.items() if c == top_count]
-    if len(tied) == 1:
-        return tied[0]
-    return neighbor_dbs[0]  # tie-break: rank-1 neighbor -- see docstring
 
 
 def grade_ranking(rows: list[int], metadata: list[dict], case: dict) -> tuple[list[int], list[int]]:

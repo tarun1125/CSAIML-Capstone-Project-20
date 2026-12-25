@@ -51,7 +51,7 @@ PROMPTS = result_file("rag_prompts.json")
 def unweighted_vote(dbs, sims):
     """build_prompts.py's current policy, replicated exactly -- including the
     tie-break that returns neighbour[0] without checking it is among the tied
-    databases. See src/nl2mongo/rag/eval_retrieval.py for why that is replicated, not fixed."""
+    databases. See src/nl2mongo/rag/build_prompts.py for why that is kept, not fixed."""
     counts = Counter(dbs)
     top = max(counts.values())
     tied = [d for d, c in counts.items() if c == top]

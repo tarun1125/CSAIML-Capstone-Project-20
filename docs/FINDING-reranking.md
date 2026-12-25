@@ -255,8 +255,8 @@ tied ones: for neighbours `[A, B, B, C, C]` the tied set is `{B, C}` but it retu
 
 It fires on exactly **3 of 304** cases, and on all three the rank-1 database happened
 to be correct — the entire difference between the recorded 258/304 (0.8487) and the
-255/304 (0.8388) a tie-break restricted to the tied set gives. It is **replicated, not
-corrected**, in `eval_retrieval.py`: this experiment measures the pipeline that
+255/304 (0.8388) a tie-break restricted to the tied set gives. It is **kept, not
+corrected**: `eval_retrieval.py` uses the same function. This experiment measures the pipeline that
 exists, and changing the vote while also changing the ranking would confound the two.
 Fixing it deserves its own before/after.
 
