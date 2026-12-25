@@ -2,17 +2,17 @@
 
 **Spec:** [`docs/EXPERIMENT-reranking.md`](EXPERIMENT-reranking.md)
 **Status:** complete, 2026-09-22. All five arms run end to end on the same 304 held-out cases.
-**Artifacts:** `results/retrieval_eval.json` (+ `.manifest.json`)
+**Artifacts:** `results/comparisons/retrieval/retrieval_eval.json` (+ `.manifest.json`)
 
 > **On the K=10 baseline, and a correction.** An earlier version of this write-up used
-> `rag/data/qwen_rag_execution_results_mlx.json` (141/304) as the K=10 baseline. **That was
+> `results/comparisons/rag_no_foreign_keys/qwen_rag_execution_results_mlx.json` (141/304) as the K=10 baseline. **That was
 > wrong**: as [`CANONICAL_ARTIFACTS.md`](../CANONICAL_ARTIFACTS.md) documents, the FK
 > variant's case-level JSON was overwritten by the FK-vs-no-FK A/B run, so the surviving
 > file is the **no-FK** arm. Every arm in this experiment is built with FK annotations
 > **on**, so that file varied FK *as well as* the exemplar list and no difference could be
 > attributed to either. The K=10 baseline is now re-scored from
-> `rag/data/qwen_rag_mlx_fk_normalized.json` into
-> `rag/data/qwen_rag_fk_k10_execution_results.json` — **143/304 (47.04%)**, which also
+> `results/current/rag_vote/qwen_rag_mlx_fk_normalized.json` into
+> `results/current/rag_vote/qwen_rag_fk_k10_execution_results.json` — **143/304 (47.04%)**, which also
 > closes the 1-case gap that file's absence had left open. The K=5 rows were never
 > affected; that baseline was generated here with FK on.
 >
@@ -201,7 +201,7 @@ retrieval problem. **If retrieval is already at 0.99 recall, no reranker can res
 | **Whole experiment, end to end** | **~45 min** |
 
 The spec budgeted "minutes on Apple Silicon" for the reranker; 17 seconds is an order
-of magnitude cheaper than that. Scores are cached to `rag/data/rerank_scores.json`,
+of magnitude cheaper than that. Scores are cached to `results/comparisons/retrieval/rerank_scores.json`,
 keyed by variant and `(case_id, exemplar_id)`, so re-running the metrics never
 re-runs the model.
 
@@ -241,7 +241,7 @@ case's database, splitting on the **first** dot: `car_1.model_list.json` must be
 **And one dependency correction.** The spec specified `sentence-transformers`, which
 is not in this venv; installing it would add a fourth copy of `libomp.dylib` alongside
 torch's, faiss's and sklearn's — the exact hazard the load-bearing import-order
-comments exist because of. `rag/rerank.py` uses raw `transformers`
+comments exist because of. `src/nl2mongo/rag/rerank.py` uses raw `transformers`
 (`AutoModelForSequenceClassification`, num_labels=1), which is what
 sentence-transformers' `CrossEncoder` wraps, so the scores are comparable to anything
 published with that class. Same call `embed_utils.py` already made for the bi-encoder.
@@ -255,8 +255,8 @@ tied ones: for neighbours `[A, B, B, C, C]` the tied set is `{B, C}` but it retu
 
 It fires on exactly **3 of 304** cases, and on all three the rank-1 database happened
 to be correct — the entire difference between the recorded 258/304 (0.8487) and the
-255/304 (0.8388) a tie-break restricted to the tied set gives. It is **replicated, not
-corrected**, in `eval_retrieval.py`: this experiment measures the pipeline that
+255/304 (0.8388) a tie-break restricted to the tied set gives. It is **kept, not
+corrected**: `eval_retrieval.py` uses the same function. This experiment measures the pipeline that
 exists, and changing the vote while also changing the ranking would confound the two.
 Fixing it deserves its own before/after.
 
@@ -286,7 +286,7 @@ Fixing it deserves its own before/after.
    the bi-encoder recalled 0.6 rather than 0.99, reranking would plausibly matter a
    great deal. The claim is "ranking was not the binding constraint *here*", not
    "reranking never helps".
-7. **`rag/data/rag_prompts_k5.json` was regenerated** from a stale 61-case artifact
+7. **`results/comparisons/rag_5_examples/rag_prompts_k5.json` was regenerated** from a stale 61-case artifact
    (pre-dating the 304-case expansion) to the current 304-case split. The old file is in
    git history.
 
@@ -313,28 +313,28 @@ Fixing it deserves its own before/after.
 ## 8. Reproducing
 
 ```bash
-python rag/rerank.py                        # arm 1 — question only (~17 s)
-python rag/rerank.py --include-query         # arm 2 — question + query (~17 s)
-python rag/eval_retrieval.py --emit-neighbors
+python -m nl2mongo.rag.rerank                        # arm 1 — question only (~17 s)
+python -m nl2mongo.rag.rerank --include-query         # arm 2 — question + query (~17 s)
+python -m nl2mongo.rag.eval_retrieval --emit-neighbors
 python -m pytest tests/test_metrics_retrieval.py -q
 
 # §5 execution arms
-python rag/build_prompts.py 5
-python rag/build_prompts.py 5  --rerank rag/data/reranked_neighbors_rerank_question_only.json rerankQ
-python rag/build_prompts.py 5  --rerank rag/data/reranked_neighbors_rerank_question_plus_query.json rerankQQ
-python rag/build_prompts.py 10 --rerank rag/data/reranked_neighbors_rerank_question_only.json rerankQ
+python -m nl2mongo.rag.build_prompts 5
+python -m nl2mongo.rag.build_prompts 5  --rerank results/comparisons/retrieval/reranked_neighbors_rerank_question_only.json rerankQ
+python -m nl2mongo.rag.build_prompts 5  --rerank results/comparisons/retrieval/reranked_neighbors_rerank_question_plus_query.json rerankQQ
+python -m nl2mongo.rag.build_prompts 10 --rerank results/comparisons/retrieval/reranked_neighbors_rerank_question_only.json rerankQ
 
 for arm in k5 rerankQ_k5 rerankQQ_k5 rerankQ_k10; do
-  python rag/generate_rag_mlx.py \
-    --prompts-path rag/data/rag_prompts_${arm/k5/k5}.json \
-    --output rag/data/qwen_rag_mlx_${arm}_results.json
+  python -m nl2mongo.rag.generate_rag_mlx \
+    --prompts-path results/new/rag_prompts_${arm/k5/k5}.json \
+    --output results/new/qwen_rag_mlx_${arm}_results.json
 done
 
-python rag/score_rerank_arms.py              # needs Atlas
-python rag/eval_retrieval.py --with-execution
+python -m nl2mongo.rag.score_rerank_arms              # needs Atlas
+python -m nl2mongo.rag.eval_retrieval --with-execution
 ```
 
 Everything but the exemplar list is held fixed across arms: same model
 (`mlx-community/Qwen2.5-Coder-1.5B-Instruct-bf16`), greedy decoding, max_tokens 300,
 same schema cards, FK annotations on, same gold, same scorer
-(`evaluation/execute_queries.run_model`, imported not reimplemented).
+(`nl2mongo.evaluation.execute_queries.run_model`, imported not reimplemented).

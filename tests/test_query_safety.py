@@ -21,16 +21,12 @@
 #
 #   python -m pytest tests/ -q
 
-import sys
-from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(REPO_ROOT / "evaluation"))
 
-from execute_queries import check_query_is_safe  # noqa: E402
+from nl2mongo.evaluation.execute_queries import check_query_is_safe  # noqa: E402
+from nl2mongo.paths import QUESTIONS  # noqa: E402
 
 
 def assert_rejected(query: str):
@@ -240,7 +236,7 @@ def test_indirect_method_or_builtin_rejected(query):
 def test_indirect_write_never_reaches_the_database():
     from unittest.mock import MagicMock
 
-    from execute_queries import safe_eval_query
+    from nl2mongo.evaluation.execute_queries import safe_eval_query
 
     for query in ('sorted([{}], key=db.c.delete_many)', '[db.c.drop][0]()',
                   'sorted(["dropDatabase"], key=db.command)'):
@@ -264,6 +260,6 @@ def test_direct_reads_still_allowed(query):
 
 def test_every_reference_answer_is_accepted():
     import json
-    cases = json.loads((REPO_ROOT / "data" / "reference_queries.json").read_text(encoding="utf-8"))
+    cases = json.loads((QUESTIONS / "reference_queries.json").read_text(encoding="utf-8"))
     rejected = [c["id"] for c in cases if not check_query_is_safe(c["normalized_query"])[0]]
     assert rejected == []

@@ -161,6 +161,7 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding-top:14px;color:v
   <button class="tab" data-tab="azure">Run it: Azure</button>
   <button class="tab" data-tab="interview">Interview</button>
   <button class="tab" data-tab="files">Files &amp; glossary</button>
+  <button class="tab" data-tab="cicd">CI/CD</button>
   <button class="tab all" type="button">Show all (search / print)</button>
 </nav>
 
@@ -206,10 +207,10 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding-top:14px;color:v
 
 <div class="callout trap"><div class="lab">Five traps this guide will keep you out of</div>
 <ol>
-<li><b>Don't run <code>rag/build_split.py</code>.</b> It would replace the committed test set with a different one (only 66 of 304 cases overlap, checked 26 Sep). The committed split was built by an "additive" process with no script. Treat <code>rag_test.json</code> and <code>rag_fewshot_pool.json</code> as frozen.</li>
+<li><b>Don't run <code>src/nl2mongo/rag/build_split.py</code>.</b> It would replace the committed test set with a different one (only 66 of 304 cases overlap, checked 26 Sep). The committed split was built by an "additive" process with no script. Treat <code>rag_test.json</code> and <code>rag_fewshot_pool.json</code> as frozen.</li>
 <li><b>Always pass a new <code>--output</code> to generation scripts.</b> Their defaults point at committed files, and they resume from an existing file, so a default run silently does nothing.</li>
-<li><b><code>fine_tuning/generate_predictions_23db.py</code> defaults to the old 200-iteration adapter</b> (the 24.0% one). Pass <code>--adapter-path fine_tuning/adapters_23db_1000iter</code>.</li>
-<li><b>Don't use <code>rag/score_rag.py</code> for a new arm.</b> It overwrites committed files. Use <code>rag/score_rerank_arms.py</code> or the scoring snippet in the run tab.</li>
+<li><b><code>src/nl2mongo/fine_tuning/generate_predictions_23db.py</code> defaults to the old 200-iteration adapter</b> (the 24.0% one). Pass <code>--adapter-path fine_tuning/adapters_23db_1000iter</code>.</li>
+<li><b>Don't use <code>src/nl2mongo/rag/score_rag.py</code> for a new arm.</b> It overwrites committed files. Use <code>src/nl2mongo/rag/score_rerank_arms.py</code> or the scoring snippet in the run tab.</li>
 <li><b>Read <code>execution_accuracy</code>, never <code>status</code>.</b> "PASS" only means the query ran without an error.</li>
 </ol></div>
 </section>
@@ -314,11 +315,11 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding-top:14px;color:v
    │  SQLite files, 23 of its databases used
    ▼  sqlite_to_mongo.py &lt;db&gt;          → database/mongodb/&lt;db&gt;/&lt;collection&gt;.json
    ▼  atlas_verify_and_load.py --load   → MongoDB Atlas: 23 databases, 161 collections
-data/reference_queries.json          1,517 hand-verified question → PyMongo pairs
+data/questions/reference_queries.json          1,517 hand-verified question → PyMongo pairs
    │  (121 original hand-written + 1,396 derived from Spider questions)
-   ▼  evaluation/execute_gold.py        → data/gold_results.json (the rows every gold query returns)
-   ▼  split (frozen, "additive")        → rag/data/rag_fewshot_pool.json (1,213)
-                                          rag/data/rag_test.json         (304, held out)</pre>
+   ▼  src/nl2mongo/evaluation/execute_gold.py        → data/questions/gold_results.json (the rows every gold query returns)
+   ▼  split (frozen, "additive")        → data/questions/rag_fewshot_pool.json (1,213)
+                                          data/questions/rag_test.json         (304, held out)</pre>
 <p><b>Why "additive":</b> the dataset grew in three rounds (305 → 735 → 1,517). Each round kept the earlier test cases in the test set and split only the new cases, so earlier results stayed comparable. No script reproduces that exact split, which is why it's treated as frozen.</p>
 <p><b>Leakage checks:</b> zero id overlap and zero question-text overlap between pool and test, checked independently.</p>
 
@@ -327,26 +328,26 @@ data/reference_queries.json          1,517 hand-verified question → PyMongo pa
 <thead><tr><th>Arm</th><th>Prompt contains</th><th>Script</th></tr></thead>
 <tbody>
 <tr><td>Zero-shot baseline</td><td>Rules + the schema of all 23 databases. Same prompt for every question.</td><td><code>generate_baseline_mlx.py</code></td></tr>
-<tr><td>RAG</td><td>Rules + 10 retrieved example pairs + the full schema of one predicted database (+ foreign-key notes).</td><td><code>rag/build_prompts.py</code> → <code>rag/generate_rag_mlx.py</code></td></tr>
-<tr><td>LoRA fine-tuned</td><td>A "batch" schema (up to 4 databases) the model was trained with, and no examples: the task knowledge is in the adapter.</td><td><code>fine_tuning/generate_predictions_23db.py</code></td></tr>
+<tr><td>RAG</td><td>Rules + 10 retrieved example pairs + the full schema of one predicted database (+ foreign-key notes).</td><td><code>src/nl2mongo/rag/build_prompts.py</code> → <code>src/nl2mongo/rag/generate_rag_mlx.py</code></td></tr>
+<tr><td>LoRA fine-tuned</td><td>A "batch" schema (up to 4 databases) the model was trained with, and no examples: the task knowledge is in the adapter.</td><td><code>src/nl2mongo/fine_tuning/generate_predictions_23db.py</code></td></tr>
 </tbody></table></div>
 
 <h3>RAG, step by step (what <code>build_prompts.py</code> does for each question)</h3>
 <ol>
-<li><b>Embed</b> the question with MiniLM (<code>rag/embed_utils.py</code>): tokens → mean pooling → L2-normalise → 384 numbers.</li>
-<li><b>Search</b> the FAISS index of the 1,213 pool questions for the 10 nearest (<code>rag/data/fewshot.index</code>, row-aligned with <code>fewshot_metadata.json</code>). Only the <i>question</i> text is embedded, never the query or schema: the job is "find past questions phrased like this one".</li>
+<li><b>Embed</b> the question with MiniLM (<code>src/nl2mongo/rag/embed_utils.py</code>): tokens → mean pooling → L2-normalise → 384 numbers.</li>
+<li><b>Search</b> the FAISS index of the 1,213 pool questions for the 10 nearest (<code>data/retrieval/fewshot.index</code>, row-aligned with <code>fewshot_metadata.json</code>). Only the <i>question</i> text is embedded, never the query or schema: the job is "find past questions phrased like this one".</li>
 <li><b>Pick the database.</b> <code>vote</code> (the default): the most common database among the 10 neighbours, ties broken by the nearest. <code>rank1</code>: just the nearest neighbour's database.</li>
 <li><b>Build the system prompt</b> with <code>build_system_prompt()</code>: header → 10 example Q/query pairs → full schema of the picked database with FK annotations → a warning about string-typed numeric fields where relevant → 7 rules.</li>
-<li><b>Save</b> everything per question to <code>rag/data/rag_prompts*.json</code>: the prompt, the retrieved ids, their cosine scores and whether the database was right.</li>
+<li><b>Save</b> everything per question to <code>rag_prompts*.json</code>: the prompt, the retrieved ids, their cosine scores and whether the database was right.</li>
 </ol>
 <p>Generation then reads those prompts and never touches retrieval again. That's why an Azure retrieval arm could be generated locally after the Azure search had done its part.</p>
 
 <h3>From a generation to a score</h3>
 <pre>raw generation (…_results.json)
-   ▼ clean()            fine_tuning/generation_utils.py  – cut at the model's stop marker, strip markdown
+   ▼ clean()            src/nl2mongo/fine_tuning/generation_utils.py  – cut at the model's stop marker, strip markdown
    ▼ normalize.py       rewrite JS-shell habits at the AST level: null/true/false → None/True/False,
                         countDocuments/findOne → count_documents/find_one, add {} to a bare count
-   ▼ check_query_is_safe()   evaluation/execute_queries.py – the AST allowlist (next section)
+   ▼ check_query_is_safe()   src/nl2mongo/evaluation/execute_queries.py – the AST allowlist (next section)
    ▼ eval() against the case's GOLD database on Atlas (read-only), materialise the cursor
    ▼ results_match(rows, gold_rows)  → execution_accuracy True / False</pre>
 <div class="callout"><div class="lab">A subtlety worth knowing</div>
@@ -374,7 +375,7 @@ data/reference_queries.json          1,517 hand-verified question → PyMongo pa
 
 <h3>The fine-tuning arm</h3>
 <ol>
-<li><code>prepare_data_23db.py</code> turns the 1,213-case pool into <code>fine_tuning/data_23db/train.jsonl</code> (1,091) and <code>valid.jsonl</code> (122). Each example's system prompt holds the schema of a <b>batch</b> of up to 4 databases rather than all 23 (a 23-database prompt was about 23,000 characters, 6× too long). Batches are built so near-identical databases (<code>college_1/2/3</code>, <code>chinook_1</code>/<code>store_1</code>, <code>flight_2</code>/<code>flight_4</code>, <code>store_1</code>/<code>sakila_1</code>) are never in the same batch. Otherwise the model learns to mix up their field names.</li>
+<li><code>prepare_data_23db.py</code> turns the 1,213-case pool into <code>data/training/23_databases/train.jsonl</code> (1,091) and <code>valid.jsonl</code> (122). Each example's system prompt holds the schema of a <b>batch</b> of up to 4 databases rather than all 23 (a 23-database prompt was about 23,000 characters, 6× too long). Batches are built so near-identical databases (<code>college_1/2/3</code>, <code>chinook_1</code>/<code>store_1</code>, <code>flight_2</code>/<code>flight_4</code>, <code>store_1</code>/<code>sakila_1</code>) are never in the same batch. Otherwise the model learns to mix up their field names.</li>
 <li><code>mlx_lm.lora --config fine_tuning/lora_config_23db_1000iter.yaml</code> trains the adapter.</li>
 <li><code>generate_predictions_23db.py</code> reads the exact batch prompts from <code>data_23db/split_manifest.json</code>, so training and generation prompts are byte-identical.</li>
 </ol>
@@ -388,7 +389,7 @@ data/reference_queries.json          1,517 hand-verified question → PyMongo pa
    5 normalize + AST guard                                0.7 ms
    6 execute read-only ──▶ NAT Gateway (1 static IP) ──▶ MongoDB Atlas   9 ms
    traces ──▶ Application Insights · secrets ◀── Key Vault · identity: managed (no keys)</pre>
-<p>Every step imports the benchmark's own functions, and <code>tests/test_service.py</code> checks the served prompt is byte-identical to <code>rag/data/rag_prompts_rank1_k10.json</code>.</p>
+<p>Every step imports the benchmark's own functions, and <code>tests/test_service.py</code> checks the served prompt is byte-identical to <code>results/current/rag_closest/rag_prompts_rank1_k10.json</code>.</p>
 </section>
 
 <!-- =================================================================== VALUES -->
@@ -533,7 +534,7 @@ print(binomtest(min(gained, lost), gained + lost, 0.5).pvalue)   # 0.4869</pre>
 <li><b>Ideal order</b> [3, 2, 1, 0]: 7/1 + 3/1.585 + 1/2 + 0 = <b>9.393</b></li>
 <li><b>nDCG@4</b> = 8.931 / 9.393 = <b>0.951</b>. 1.0 would be a perfect order. The ideal here is the best order <i>of what was retrieved</i>: nDCG judges ordering; recall judges what got retrieved at all.</li>
 </ul>
-<p>With binary relevance <code>[0, 0, 1, 0, 1]</code>: reciprocal rank = 1/3 (first relevant item at rank 3); recall@1 = 0, recall@3 = 1. MRR averages the reciprocal ranks over all questions. These functions are in <code>rag/metrics_retrieval.py</code>, with hand-computed tests in <code>tests/test_metrics_retrieval.py</code>.</p>
+<p>With binary relevance <code>[0, 0, 1, 0, 1]</code>: reciprocal rank = 1/3 (first relevant item at rank 3); recall@1 = 0, recall@3 = 1. MRR averages the reciprocal ranks over all questions. These functions are in <code>src/nl2mongo/rag/metrics_retrieval.py</code>, with hand-computed tests in <code>tests/test_metrics_retrieval.py</code>.</p>
 
 <h3>7. Soft voting and temperature (the vote-weighting analysis)</h3>
 <p>Score each database by <code>Σ exp(similarity / τ)</code> over the neighbours. As τ → ∞, every neighbour counts 1 (the plain vote). As τ → 0, only the nearest counts (rank-1). Sweeping τ showed accuracy rises steadily as τ shrinks: no middle setting beats rank-1 by more than one case. Plain similarity-sum was <i>worse</i> than counting (256 vs 258), because any sum over neighbours inherits the pool-frequency bias.</p>
@@ -580,9 +581,9 @@ print(binomtest(min(gained, lost), gained + lost, 0.5).pvalue)   # 0.4869</pre>
 
 <h3>4. Is the gold right? Is the scorer right?</h3>
 <ul>
-<li><b>SQL cross-check</b> (<code>evaluation/crosscheck_sql_gold.py</code>): the hand-written Mongo gold was checked against Spider's own SQL on Spider's SQLite. Of 1,409 cases that run on both sides, <b>1,264 agree (89.7%)</b>; 87.2% on the test slice. Most disagreements are not gold errors: text-typed numbers (38), ties at the top of <code>ORDER BY … LIMIT 1</code> (37), aggregates over text (12). The tie class means some questions have <i>more than one right answer</i>, which caps measurable accuracy for every arm.</li>
+<li><b>SQL cross-check</b> (<code>src/nl2mongo/evaluation/crosscheck_sql_gold.py</code>): the hand-written Mongo gold was checked against Spider's own SQL on Spider's SQLite. Of 1,409 cases that run on both sides, <b>1,264 agree (89.7%)</b>; 87.2% on the test slice. Most disagreements are not gold errors: text-typed numbers (38), ties at the top of <code>ORDER BY … LIMIT 1</code> (37), aggregates over text (12). The tie class means some questions have <i>more than one right answer</i>, which caps measurable accuracy for every arm.</li>
 <li><b>Gold health:</b> 0 of 1,517 gold queries fail to run; 4 return empty (all <code>flight_2</code>).</li>
-<li><b>False-positive audit</b> (<code>evaluation/audit_false_positives.py</code>): wrong queries scored correct. Baseline 2 of 15, RAG 3 (2.1% of its correct answers), fine-tuned 9 (8.7%). Corrected: RAG 138, fine-tuned 94. The gap between them <i>widens</i>, from 12.8 to about 15.4 points.</li>
+<li><b>False-positive audit</b> (<code>src/nl2mongo/evaluation/audit_false_positives.py</code>): wrong queries scored correct. Baseline 2 of 15, RAG 3 (2.1% of its correct answers), fine-tuned 9 (8.7%). Corrected: RAG 138, fine-tuned 94. The gap between them <i>widens</i>, from 12.8 to about 15.4 points.</li>
 </ul>
 
 <h3>5. Secondary metrics</h3>
@@ -622,7 +623,7 @@ print(binomtest(min(gained, lost), gained + lost, 0.5).pvalue)   # 0.4869</pre>
 <div class="callout trap"><div class="lab">Rules for every run</div>
 <ol>
 <li><b>Work on a branch</b> (<code>git switch -c rerun-YYYYMMDD</code>) so the committed results stay untouched on the others.</li>
-<li><b>Never</b> run <code>rag/build_split.py</code> or <code>rag/score_rag.py</code> (see Start here).</li>
+<li><b>Never</b> run <code>src/nl2mongo/rag/build_split.py</code> or <code>src/nl2mongo/rag/score_rag.py</code> (see Start here).</li>
 <li>Every generation gets a <b>new, unique <code>--output</code></b> file.</li>
 <li>After each step, run <code>git status --short</code>. Anything modified that you didn't intend: <code>git checkout -- &lt;path&gt;</code> restores it.</li>
 <li>Commands run from the repo root with the venv active: <code>cd ~/Documents/ai-projects/capstone-project/CSAIML-Capstone-Project-20 &amp;&amp; source .venv/bin/activate</code>.</li>
@@ -643,9 +644,9 @@ git status --short && git branch --show-current</pre></dd>
 pip install -r requirements.txt || true   # see the note below
 pip install mlx-lm                         # installed on its own on purpose
 pip install scipy                          # used by the McNemar code</pre></dd>
-<dt>Note</dt><dd>A full <code>pip install -r requirements.txt</code> can refuse on a declared (not real) conflict between <code>codebleu==0.7.0</code> and <code>tree-sitter</code>. The fix, documented in <code>requirements.txt</code>: install <code>mlx-lm</code> standalone as above. The Azure steps also need <code>azure-search-documents</code>, <code>openai</code> and <code>azure-identity</code>; they're already in this Mac's <code>.venv</code> (checked 26 Sep). On a new machine: <code>pip install -r service/requirements.txt</code>.</dd>
+<dt>Note</dt><dd>A full <code>pip install -r requirements.txt</code> can refuse on a declared (not real) conflict between <code>codebleu==0.7.0</code> and <code>tree-sitter</code>. The fix, documented in <code>requirements.txt</code>: install <code>mlx-lm</code> standalone as above. The Azure steps also need <code>azure-search-documents</code>, <code>openai</code> and <code>azure-identity</code>; they're already in this Mac's <code>.venv</code> (checked 26 Sep). On a new machine: <code>pip install -r apps/service/requirements.txt</code>.</dd>
 <dt>Check</dt><dd><pre>python -c "import mlx.core as mx; print(mx.default_device())"   # Device(gpu, 0)
-python -m pytest tests -q                                         # 178 passed</pre></dd></dl></div></div>
+python -m pytest tests -q                                         # 207 passed</pre></dd></dl></div></div>
 
 <div class="step" id="c0c"><header><input type="checkbox" aria-label="done"><span class="num">0.3</span><h4>Atlas credentials</h4><span class="where"><span class="tag web">Atlas web UI</span> <span class="tag local">local file</span></span></header><div class="body">
 <dl class="kv"><dt>Needs</dt><dd>Your MongoDB Atlas cluster with the 23 databases loaded (it is, today). In Atlas (cloud.mongodb.com) → <b>Network Access</b>, your current home IP must be allowed, or every Atlas step times out after 8 seconds.</dd>
@@ -658,144 +659,143 @@ Prints a masked URI and database names. A timeout means the IP isn't allowed in 
 <dt>Adapter</dt><dd><code>fine_tuning/adapters_23db_1000iter/adapters.safetensors</code> exists only on this Mac. <b>Copy that folder somewhere safe.</b> Without it the fine-tuned arm needs retraining (step E2, about an hour).</dd></dl></div></div>
 
 <h3>Part A — Data (only to rebuild from nothing)</h3>
-<div class="callout"><div class="lab">Skip unless starting from scratch</div><p>Atlas already holds the data, and <code>data/gold_results.json</code> and the split are committed. These steps rebuild them, for example on a new Atlas account.</p></div>
+<div class="callout"><div class="lab">Skip unless starting from scratch</div><p>Atlas already holds the data, and <code>data/questions/gold_results.json</code> and the split are committed. These steps rebuild them, for example on a new Atlas account.</p></div>
 
 <div class="step" id="cA1"><header><input type="checkbox" aria-label="done"><span class="num">A1</span><h4>Spider SQLite → MongoDB JSON, then load Atlas</h4><span class="where"><span class="tag local">local</span> <span class="tag web">Atlas</span></span></header><div class="body">
 <dl class="kv"><dt>Needs</dt><dd>Spider's SQLite files, from <code>../spider_data/database/&lt;db&gt;/&lt;db&gt;.sqlite</code>, copied to <code>database/sqlite/&lt;db&gt;/&lt;db&gt;.sqlite</code> (the script reads that path).</dd>
-<dt>Run</dt><dd><pre>python sqlite_to_mongo.py concert_singer           # once per database → database/mongodb/concert_singer/*.json
-python atlas_verify_and_load.py                     # report what Atlas has
-python atlas_verify_and_load.py --load              # upload any missing/empty collections</pre></dd>
+<dt>Run</dt><dd><pre>python -m nl2mongo.database.sqlite_to_mongo concert_singer           # once per database → database/mongodb/concert_singer/*.json
+python -m nl2mongo.database.atlas_verify_and_load                     # report what Atlas has
+python -m nl2mongo.database.atlas_verify_and_load --load              # upload any missing/empty collections</pre></dd>
 <dt>Creates</dt><dd><code>database/mongodb/&lt;db&gt;/&lt;collection&gt;.json</code> (gitignored) and the collections in Atlas.</dd>
 <dt>Trap</dt><dd><code>car_1</code> has a collection literally named <code>model_list.json</code> (the <code>.json</code> is part of the name). The scripts special-case it.</dd></dl></div></div>
 
 <div class="step" id="cA2"><header><input type="checkbox" aria-label="done"><span class="num">A2</span><h4>Execute every gold query</h4><span class="where"><span class="tag local">local</span> <span class="tag web">needs Atlas</span></span></header><div class="body">
-<dl class="kv"><dt>Run</dt><dd><pre>python evaluation/execute_gold.py</pre></dd>
-<dt>Creates</dt><dd><code>data/gold_results.json</code>: all 1,517 gold queries' rows (committed).</dd>
-<dt>Check</dt><dd><code>git diff --stat data/gold_results.json</code> should be empty on an unchanged Atlas. Expected: 0 failures, 4 empty (<code>flight_2</code>).</dd></dl></div></div>
+<dl class="kv"><dt>Run</dt><dd><pre>python -m nl2mongo.evaluation.execute_gold</pre></dd>
+<dt>Creates</dt><dd><code>data/questions/gold_results.json</code>: all 1,517 gold queries' rows (committed).</dd>
+<dt>Check</dt><dd><code>git diff --stat data/questions/gold_results.json</code> should be empty on an unchanged Atlas. Expected: 0 failures, 4 empty (<code>flight_2</code>).</dd></dl></div></div>
 
 <div class="step" id="cA3"><header><input type="checkbox" aria-label="done"><span class="num">A3</span><h4>Local dumps and schema cards</h4><span class="where"><span class="tag local">local</span> <span class="tag web">needs Atlas</span></span></header><div class="body">
-<dl class="kv"><dt>Run</dt><dd><pre>python dump_atlas_to_local.py            # samples ≤5,000 docs per collection
-python rag/schema_cards.py               # regenerates rag/schema_cards.json</pre></dd>
-<dt>Creates</dt><dd><code>database/mongodb/**</code> (gitignored), <code>rag/schema_cards.json</code> (23 databases, 161 collections).</dd>
-<dt>Check</dt><dd><code>git diff --stat rag/schema_cards.json</code> empty. Without local dumps, the code falls back to the committed JSON and logs that it did.</dd></dl></div></div>
+<dl class="kv"><dt>Run</dt><dd><pre>python -m nl2mongo.database.dump_atlas_to_local            # samples ≤5,000 docs per collection
+python -m nl2mongo.rag.schema_cards               # regenerates data/retrieval/schema_cards.json</pre></dd>
+<dt>Creates</dt><dd><code>database/mongodb/**</code> (gitignored), <code>data/retrieval/schema_cards.json</code> (23 databases, 161 collections).</dd>
+<dt>Check</dt><dd><code>git diff --stat data/retrieval/schema_cards.json</code> empty. Without local dumps, the code falls back to the committed JSON and logs that it did.</dd></dl></div></div>
 
 <h3>Part B — RAG arm (Qwen on MLX)</h3>
 
 <div class="step" id="cB1"><header><input type="checkbox" aria-label="done"><span class="num">B1</span><h4>Build the FAISS index</h4><span class="where"><span class="tag local">local, seconds</span></span></header><div class="body">
-<dl class="kv"><dt>Run</dt><dd><pre>python rag/build_retrieval_index.py</pre></dd>
-<dt>Creates</dt><dd><code>rag/data/fewshot.index</code> (1,213 × 384) and <code>rag/data/fewshot_metadata.json</code> (row-aligned). Both committed.</dd>
+<dl class="kv"><dt>Run</dt><dd><pre>python -m nl2mongo.rag.build_retrieval_index</pre></dd>
+<dt>Creates</dt><dd><code>data/retrieval/fewshot.index</code> (1,213 × 384) and <code>data/retrieval/fewshot_metadata.json</code> (row-aligned). Both committed.</dd>
 <dt>Check</dt><dd>Log says <code>ntotal=1213, dim=384</code>. <code>git status</code> should show the metadata unchanged.</dd>
 <dt>Trap</dt><dd>Import order is load-bearing: torch (via <code>embed_utils</code>) must load before <code>faiss</code>, or the process segfaults silently after "Embedder ready." Don't let an auto-formatter reorder the imports.</dd></dl></div></div>
 
 <div class="step" id="cB2"><header><input type="checkbox" aria-label="done"><span class="num">B2</span><h4>Build the prompts</h4><span class="where"><span class="tag local">local, ~30 s</span></span></header><div class="body">
-<dl class="kv"><dt>Run</dt><dd><pre>python rag/build_prompts.py 10                       # A0: FAISS, vote, FK on → rag_prompts.json
-python rag/build_prompts.py --db-policy rank1 10     # rank-1 → rag_prompts_rank1_k10.json
-python rag/build_prompts.py 10 nofk                  # FK off → rag_prompts_nofk.json
-python rag/build_prompts.py 5                        # K=5 → rag_prompts_k5.json</pre></dd>
+<dl class="kv"><dt>Run</dt><dd><pre>python -m nl2mongo.rag.build_prompts 10                       # A0: FAISS, vote, FK on → rag_prompts.json
+python -m nl2mongo.rag.build_prompts --db-policy rank1 10     # rank-1 → rag_prompts_rank1_k10.json
+python -m nl2mongo.rag.build_prompts 10 nofk                  # FK off → rag_prompts_nofk.json
+python -m nl2mongo.rag.build_prompts 5                        # K=5 → rag_prompts_k5.json</pre></dd>
 <dt>Creates</dt><dd>One prompts file per variant plus a <code>.manifest.json</code> (inputs, versions, git SHA, SHA-256).</dd>
-<dt>Check</dt><dd>Verified 26 Sep: the first two rebuild <b>byte-identically</b>; only the manifest's timestamp changes. <code>git status --short rag/data | grep -v manifest</code> must print nothing. The log's last line reports database accuracy: 258/304 (vote), 275/304 (rank-1).</dd></dl></div></div>
+<dt>Check</dt><dd>Verified 26 Sep: the first two rebuild <b>byte-identically</b>; only the manifest's timestamp changes. <code>git status --short results | grep -v manifest</code> must print nothing. The log's last line reports database accuracy: 258/304 (vote), 275/304 (rank-1).</dd></dl></div></div>
 
 <div class="step" id="cB3"><header><input type="checkbox" aria-label="done"><span class="num">B3</span><h4>Generate with Qwen</h4><span class="where"><span class="tag local">local, ~6.5 min per 304</span></span></header><div class="body">
-<dl class="kv"><dt>Run</dt><dd><pre>python rag/generate_rag_mlx.py --prompts-path rag/data/rag_prompts.json \
-    --output rag/data/qwen_rag_mlx_rerun_k10_results.json</pre></dd>
+<dl class="kv"><dt>Run</dt><dd><pre>python -m nl2mongo.rag.generate_rag_mlx --prompts-path results/current/rag_vote/rag_prompts.json \
+    --output results/new/qwen_rag_mlx_rerun_k10_results.json</pre></dd>
 <dt>Creates</dt><dd>The raw generations (with log-probabilities) and a manifest. Resumable: interrupt and re-run the same command to continue.</dd>
 <dt>Trap</dt><dd>The default <code>--output</code> is a committed, known-stale file; it would resume and skip all 304. Always give a new name.</dd>
-<dt>Check</dt><dd>304 rows. For the A0 prompts it should reproduce <code>rag/data/qwen_rag_mlx_fk_results.json</code> exactly, per the README.</dd></dl></div></div>
+<dt>Check</dt><dd>304 rows. For the A0 prompts it should reproduce <code>results/current/rag_vote/qwen_rag_mlx_fk_results.json</code> exactly, per the README.</dd></dl></div></div>
 
 <div class="step" id="cB4"><header><input type="checkbox" aria-label="done"><span class="num">B4</span><h4>Score against Atlas</h4><span class="where"><span class="tag local">local</span> <span class="tag web">needs Atlas</span></span></header><div class="body">
-<dl class="kv"><dt>Run</dt><dd>Add a label to the <code>ARMS</code> dict in <code>rag/score_rerank_arms.py</code>, e.g. <code>"rerun_k10": "qwen_rag_mlx_rerun_k10_results.json",</code>, then:
-<pre>python rag/score_rerank_arms.py rerun_k10</pre></dd>
-<dt>Creates</dt><dd><code>rag/data/qwen_rag_rerun_k10_normalized.json</code> and <code>…_execution_results.json</code>. It refuses anything that isn't all 304 cases.</dd>
+<dl class="kv"><dt>Run</dt><dd>Add a label to the <code>ARMS</code> dict in <code>src/nl2mongo/rag/score_rerank_arms.py</code>, e.g. <code>"rerun_k10": "qwen_rag_mlx_rerun_k10_results.json",</code>, then:
+<pre>python -m nl2mongo.rag.score_rerank_arms rerun_k10</pre></dd>
+<dt>Creates</dt><dd><code>results/new/qwen_rag_rerun_k10_normalized.json</code> and <code>…_execution_results.json</code>. It refuses anything that isn't all 304 cases.</dd>
 <dt>Check</dt><dd>The summary prints correct / 304. For A0 prompts: about 143.</dd></dl></div></div>
 
 <div class="step" id="cB5"><header><input type="checkbox" aria-label="done"><span class="num">B5</span><h4>Compare two arms (McNemar)</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
 <pre>python - &lt;&lt;'EOF'
-import json, sys; sys.path.insert(0, "rag")
-from eval_retrieval import mcnemar_exact
+import json   # needs: export PYTHONPATH=src
+from nl2mongo.rag.eval_retrieval import mcnemar_exact
 load = lambda f: {str(r["id"]): r.get("execution_accuracy") is True for r in json.load(open(f))}
-a0 = load("rag/data/qwen_rag_fk_k10_execution_results.json")        # A0: 143/304, FK on
-arm = load("rag/data/qwen_rag_rerun_k10_execution_results.json")
+a0 = load("results/current/rag_vote/qwen_rag_fk_k10_execution_results.json")        # A0: 143/304, FK on
+arm = load("results/new/qwen_rag_rerun_k10_execution_results.json")
 print(mcnemar_exact(a0, arm))
 EOF</pre>
 <p>Read <code>only_baseline_correct</code> (lost), <code>only_arm_correct</code> (gained) and <code>mcnemar_exact_p</code>. A0's file is the FK-on re-score (143), <b>not</b> <code>qwen_rag_execution_results_mlx.json</code>, which is the FK-off run (141).</p></div></div>
 
 <h3>Part C — Zero-shot baseline</h3>
 <div class="step" id="cC1"><header><input type="checkbox" aria-label="done"><span class="num">C1</span><h4>Generate, normalise, score</h4><span class="where"><span class="tag local">local</span> <span class="tag web">Atlas</span></span></header><div class="body">
-<dl class="kv"><dt>Run</dt><dd><pre>python generate_baseline_mlx.py --output data/qwen_baseline_rerun_results.json
-python normalize.py data/qwen_baseline_rerun_results.json data/qwen_baseline_rerun_normalized.json</pre>
+<dl class="kv"><dt>Run</dt><dd><pre>python -m nl2mongo.generate_baseline_mlx --output results/new/qwen_baseline_rerun_results.json
+python -m nl2mongo.normalize results/new/qwen_baseline_rerun_results.json results/new/qwen_baseline_rerun_normalized.json</pre>
 Then score with the generic snippet below.</dd>
 <dt>Time</dt><dd>Not recorded. Longer than RAG, because every prompt carries all 23 schemas.</dd>
 <dt>Check</dt><dd>The manifest's <code>schema_coverage.missing</code> must be <code>[]</code>. About 15/304 correct.</dd></dl></div></div>
 
 <div class="step" id="cGEN"><header><input type="checkbox" aria-label="done"><span class="num">★</span><h4>Generic: score any normalised file without touching committed files</h4><span class="where"><span class="tag local">local</span> <span class="tag web">Atlas</span></span></header><div class="body">
 <pre>python - &lt;&lt;'EOF'
-import json, sys
+import json   # needs: export PYTHONPATH=src
 from pathlib import Path
-sys.path.insert(0, "evaluation")
-from execute_queries import connect, run_model
-gold = {str(r["id"]): r for r in json.load(open("data/gold_results.json")) if r.get("status") == "PASS"}
-res = run_model(connect(), "rerun", Path("data/qwen_baseline_rerun_normalized.json"),
-                Path("data/qwen_baseline_rerun_execution_results.json"), gold)
+from nl2mongo.evaluation.execute_queries import connect, run_model
+gold = {str(r["id"]): r for r in json.load(open("data/questions/gold_results.json")) if r.get("status") == "PASS"}
+res = run_model(connect(), "rerun", Path("results/new/qwen_baseline_rerun_normalized.json"),
+                Path("results/new/qwen_baseline_rerun_execution_results.json"), gold)
 print(sum(r.get("execution_accuracy") is True for r in res), "/", len(res))
 EOF</pre>
 <p>The input needs <code>id</code>, <code>database</code> and <code>normalized_query</code> per row (what <code>normalize.py</code> writes). Change the two paths for any arm.</p></div></div>
 
 <h3>Part D — Fine-tuned arm</h3>
 <div class="step" id="cD1"><header><input type="checkbox" aria-label="done"><span class="num">D1</span><h4>Generate with the existing adapter</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
-<dl class="kv"><dt>Run</dt><dd><pre>python fine_tuning/generate_predictions_23db.py \
+<dl class="kv"><dt>Run</dt><dd><pre>python -m nl2mongo.fine_tuning.generate_predictions_23db \
     --adapter-path fine_tuning/adapters_23db_1000iter \
-    --output data/finetuned_rerun_results.json
-python normalize.py data/finetuned_rerun_results.json data/finetuned_rerun_normalized.json
-python fine_tuning/score_finetuned_23db.py \
-    --normalized-path data/finetuned_rerun_normalized.json \
-    --output data/finetuned_rerun_execution_results.json</pre></dd>
-<dt>Trap</dt><dd>Without <code>--adapter-path</code> it uses <code>adapters_23db</code>, the under-trained 200-iteration adapter (24.0%). The scorer also always rewrites <code>fine_tuning/outputs/finetuned_23db_scores.csv</code>; restore it afterwards with <code>git checkout -- fine_tuning/outputs/finetuned_23db_scores.csv</code>.</dd>
+    --output results/new/finetuned_rerun_results.json
+python -m nl2mongo.normalize results/new/finetuned_rerun_results.json results/new/finetuned_rerun_normalized.json
+python -m nl2mongo.fine_tuning.score_finetuned_23db \
+    --normalized-path results/new/finetuned_rerun_normalized.json \
+    --output results/new/finetuned_rerun_execution_results.json</pre></dd>
+<dt>Trap</dt><dd>Without <code>--adapter-path</code> it uses <code>adapters_23db</code>, the under-trained 200-iteration adapter (24.0%). The scorer also always rewrites <code>results/current/finetuned_1000_steps/finetuned_23db_scores.csv</code>; restore it afterwards with <code>git checkout -- results/current/finetuned_1000_steps/finetuned_23db_scores.csv</code>.</dd>
 <dt>Check</dt><dd>About 103/304.</dd></dl></div></div>
 
 <div class="step" id="cD2"><header><input type="checkbox" aria-label="done"><span class="num">D2</span><h4>Retrain the adapter (only if the weights are lost)</h4><span class="where"><span class="tag local">local, ~1 hour, 15.5 GB</span></span></header><div class="body">
-<dl class="kv"><dt>Run</dt><dd><pre>python fine_tuning/prepare_data_23db.py      # rebuilds fine_tuning/data_23db/ (check: git diff empty)
+<dl class="kv"><dt>Run</dt><dd><pre>python -m nl2mongo.fine_tuning.prepare_data_23db      # rebuilds data/training/23_databases/ (check: git diff empty)
 mlx_lm.lora --config fine_tuning/lora_config_23db_1000iter.yaml \
     --iters 20 --adapter-path fine_tuning/adapters_smoketest \
     --steps-per-report 5 --steps-per-eval 10          # 1-minute smoke test first
 mlx_lm.lora --config fine_tuning/lora_config_23db_1000iter.yaml   # the real run</pre></dd>
 <dt>Creates</dt><dd>Checkpoints every 100 iterations and <code>adapters.safetensors</code> in <code>fine_tuning/adapters_23db_1000iter/</code>.</dd>
-<dt>Verified</dt><dd><code>prepare_data_23db.py</code> rebuilt <code>data_23db/</code> byte-identically on 26 Sep (it takes no arguments; running it always rewrites that folder).</dd><dt>Check</dt><dd>Log: <code>Trainable parameters: 0.684% (10.551M/1543.714M)</code>; final train loss ≈ 0.030, validation ≈ 0.024; peak memory ≈ 15.45 GB. Close other apps; if it runs out of memory, the config's comments list the next levers (batch 1, then 8 layers).</dd></dl></div></div>
+<dt>Verified</dt><dd><code>prepare_data_23db.py</code> rebuilt <code>data/training/23_databases/</code> (then <code>data_23db/</code>) byte-identically on 26 Sep (it takes no arguments; running it always rewrites that folder).</dd><dt>Check</dt><dd>Log: <code>Trainable parameters: 0.684% (10.551M/1543.714M)</code>; final train loss ≈ 0.030, validation ≈ 0.024; peak memory ≈ 15.45 GB. Close other apps; if it runs out of memory, the config's comments list the next levers (batch 1, then 8 layers).</dd></dl></div></div>
 
 <h3>Part E — The retrieval experiments</h3>
 <div class="step" id="cE1"><header><input type="checkbox" aria-label="done"><span class="num">E1</span><h4>Reranking experiment</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
-<pre>python rag/rerank.py                     # cross-encoder scores, question only (cached in rag/data/rerank_scores.json)
-python rag/rerank.py --include-query     # question + query variant
-python rag/eval_retrieval.py --emit-neighbors      # ranking metrics → results/retrieval_eval.json + neighbour orders
-python rag/build_prompts.py --rerank rag/data/reranked_neighbors_rerank_question_only.json rerankQ 10
-# then B3 → B4 → B5 on rag/data/rag_prompts_rerankQ_k10.json, and finally:
-python rag/eval_retrieval.py --with-execution      # adds the execution columns + correlation</pre>
+<pre>python -m nl2mongo.rag.rerank                     # cross-encoder scores, question only (cached in results/comparisons/retrieval/rerank_scores.json)
+python -m nl2mongo.rag.rerank --include-query     # question + query variant
+python -m nl2mongo.rag.eval_retrieval --emit-neighbors      # ranking metrics → results/comparisons/retrieval/retrieval_eval.json + neighbour orders
+python -m nl2mongo.rag.build_prompts --rerank results/comparisons/retrieval/reranked_neighbors_rerank_question_only.json rerankQ 10
+# then B3 → B4 → B5 on results/comparisons/rag_reranked_10/rag_prompts_rerankQ_k10.json, and finally:
+python -m nl2mongo.rag.eval_retrieval --with-execution      # adds the execution columns + correlation</pre>
 <p>The scores are cached, so re-running is cheap. Expected: recall@5 0.964 → 0.984, execution 141 at K=10.</p></div></div>
 
 <div class="step" id="cE2"><header><input type="checkbox" aria-label="done"><span class="num">E2</span><h4>Rank-1 and the vote-weighting sweep</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
-<pre>python rag/build_prompts.py --db-policy rank1 10   # then B3 → B4 → B5
-python rag/analyze_vote_weighting.py               # offline, ~1 second, no model, no Atlas</pre>
-<p>Expected: 149/304, 6 gained / 0 lost. The sweep prints the softmax-τ table. (Its header mentions <code>rag/analyze_vote_policies.py</code>, which isn't in the repo; ignore that reference.)</p></div></div>
+<pre>python -m nl2mongo.rag.build_prompts --db-policy rank1 10   # then B3 → B4 → B5
+python -m nl2mongo.rag.analyze_vote_weighting               # offline, ~1 second, no model, no Atlas</pre>
+<p>Expected: 149/304, 6 gained / 0 lost. The sweep prints the softmax-τ table. (Its header mentions <code>src/nl2mongo/rag/analyze_vote_policies.py</code>, which isn't in the repo; ignore that reference.)</p></div></div>
 
 <h3>Part F — Audits, figures, extras</h3>
 <div class="step" id="cF1"><header><input type="checkbox" aria-label="done"><span class="num">F1</span><h4>Gold and scorer audits</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
-<pre>python evaluation/audit_false_positives.py                           # → outputs/false_positive_audit.csv
-python evaluation/crosscheck_sql_gold.py --spider-root ../spider_data  # → outputs/sql_crosscheck.csv</pre>
+<pre>python -m nl2mongo.evaluation.audit_false_positives                           # → results/current/checks/false_positive_audit.csv
+python -m nl2mongo.evaluation.crosscheck_sql_gold --spider-root ../spider_data  # → results/current/checks/sql_crosscheck.csv</pre>
 <p>Both run without Atlas. Check the headline counts in their output against Results §4.</p></div></div>
 
 <div class="step" id="cF2"><header><input type="checkbox" aria-label="done"><span class="num">F2</span><h4>Figures and secondary metrics</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
-<pre>python visualize_cross_arm_304.py      # outputs/figures/*_304.png
-python visualize_final_comparison.py   # final_arm_comparison_n304.png
-python visualize_codebleu_304.py       # codebleu_vs_execution_accuracy_304.png</pre>
-<p><b>BERTScore:</b> <code>compute_bertscore_304.py</code> writes to <code>/home/claude/metrics_304/…</code>, a path from the machine it was written on that doesn't exist on your Mac. Change its <code>OUTPUT</code> line to <code>Path("outputs/bertscore_scores_304.csv")</code> first. <code>roberta-large</code> is already cached.</p>
+<pre>python analysis/visualize_cross_arm_304.py      # results/current/figures/*_304.png
+python analysis/visualize_final_comparison.py   # final_arm_comparison_n304.png
+python analysis/visualize_codebleu_304.py       # codebleu_vs_execution_accuracy_304.png</pre>
+<p><b>BERTScore:</b> <code>compute_bertscore_304.py</code> writes to <code>results/new/bertscore_scores_304.csv</code>. <code>roberta-large</code> is already cached.</p>
 <p><b>Not regenerable:</b> <code>finetuned_23db_1000iter_loss_and_memory.png</code>; its plotting script was never committed (the data, <code>training_log_1000iter.txt</code>, is).</p></div></div>
 
 <div class="step" id="cF3"><header><input type="checkbox" aria-label="done"><span class="num">F3</span><h4>Confidence signals</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
-<pre>python rag/generate_rag_mlx.py --samples 5 --temp 0.7 \
-    --output rag/data/qwen_rag_mlx_selfconsistency_rerun.json    # 5× the time of a greedy run</pre>
+<pre>python -m nl2mongo.rag.generate_rag_mlx --samples 5 --temp 0.7 \
+    --output results/new/qwen_rag_mlx_selfconsistency_rerun.json    # 5× the time of a greedy run</pre>
 <p>Every greedy run already records <code>mean_logprob</code>. Calibration of both signals is computed in ARBITER (see its guide).</p></div></div>
 
 <div class="step" id="cF4"><header><input type="checkbox" aria-label="done"><span class="num">F4</span><h4>The demo UI</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
-<pre>streamlit run demo_ui/app.py</pre>
+<pre>streamlit run apps/demo/app.py</pre>
 <p>Tabs: Baseline · RAG · Fine-tuned · Compare all 3 (five curated cases, no model, can't fail) · Live inference (loads Qwen via MLX; slow on first use) · RAG on Azure (needs <code>AZURE_SERVICE_URL</code> and <code>SERVICE_API_KEY</code> in the environment, and the service running).</p></div></div>
 </section>
 <!-- =================================================================== AZURE -->
@@ -875,8 +875,8 @@ done</pre></dd>
 <h3>Phase 1 — The retriever seam (local, done)</h3>
 <div class="step" id="z10"><header><input type="checkbox" aria-label="done"><span class="num">1</span><h4>Check the seam still reproduces FAISS</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
 <pre>python -m pytest tests/test_retrievers.py -q
-python rag/eval_retriever.py --retriever faiss     # positive control: must reproduce results/retrieval_eval.json</pre>
-<p><code>rag/retrievers.py</code> gives every retriever one interface returning <b>row numbers</b> (not example ids: ids mix ints and strings, and Azure keys are always strings). <code>eval_retriever.py</code> refuses to write output if the FAISS control doesn't match the published numbers exactly.</p></div></div>
+python -m nl2mongo.rag.eval_retriever --retriever faiss     # positive control: must reproduce results/comparisons/retrieval/retrieval_eval.json</pre>
+<p><code>src/nl2mongo/rag/retrievers.py</code> gives every retriever one interface returning <b>row numbers</b> (not example ids: ids mix ints and strings, and Azure keys are always strings). <code>eval_retriever.py</code> refuses to write output if the FAISS control doesn't match the published numbers exactly.</p></div></div>
 
 <h3>Phase 2 — The search index</h3>
 <div class="step" id="z21"><header><input type="checkbox" aria-label="done"><span class="num">2.1</span><h4>Create the search service</h4><span class="where"><span class="tag term">you did: TERMINAL</span></span></header><div class="body">
@@ -886,25 +886,25 @@ az search query-key list  --service-name srch-capstone-22b895 -g rg-capstone-rag
 <p><b>Free tier:</b> 50 MB, 3 indexes, no semantic ranker, and it can be deleted after long inactivity. The index is ~2 MB. Only one Free service per subscription.</p></div></div>
 
 <div class="step" id="z22"><header><input type="checkbox" aria-label="done"><span class="num">2.2</span><h4>Build the index</h4><span class="where"><span class="tag term">TERMINAL</span> (a repo script)</span></header><div class="body">
-<pre>python rag/azure_index.py              # create/update, upload 1,213 docs, verify
-python rag/azure_index.py --recreate   # delete and rebuild from scratch</pre>
-<dl class="kv"><dt>Creates</dt><dd>Index <code>fewshot-exemplars</code>; <code>results/azure_index_definition.json</code> (committed).</dd>
+<pre>python -m nl2mongo.rag.azure_index              # create/update, upload 1,213 docs, verify
+python -m nl2mongo.rag.azure_index --recreate   # delete and rebuild from scratch</pre>
+<dl class="kv"><dt>Creates</dt><dd>Index <code>fewshot-exemplars</code>; <code>results/current/hosted_service/azure_index_definition.json</code> (committed).</dd>
 <dt>Design</dt><dd>Vectors are read straight out of <code>fewshot.index</code> (<code>reconstruct_n</code>), not re-embedded, so parity can't depend on "probably the same floats". Field <code>question_vector</code>: 384-d, exhaustive KNN, cosine. BM25 only on <code>question</code>. <code>id</code> = the row number as a string.</dd>
 <dt>Check</dt><dd>Script reports 1,213/1,213. In the portal: the service → Overview → Usage shows the document count.</dd>
 <dt>Know</dt><dd>Azure's exhaustive-KNN score is <b>1 / (2 − cosine)</b> (measured to match FAISS to 6 decimals), so cosine = 2 − 1/score. It's monotone, so the order is the same.</dd></dl></div></div>
 
 <h3>Phase 3 — The retrieval experiment (free trial, $0)</h3>
 <div class="step" id="z31"><header><input type="checkbox" aria-label="done"><span class="num">3.1</span><h4>Gates 1 and 2: parity and ranking metrics</h4><span class="where"><span class="tag term">TERMINAL</span></span></header><div class="body">
-<pre>python rag/eval_retriever.py --retriever azure-vector   # Gate 1 (parity vs FAISS) + Gate 2
-python rag/eval_retriever.py --retriever azure-hybrid   # Gate 2</pre>
+<pre>python -m nl2mongo.rag.eval_retriever --retriever azure-vector   # Gate 1 (parity vs FAISS) + Gate 2
+python -m nl2mongo.rag.eval_retriever --retriever azure-hybrid   # Gate 2</pre>
 <p>Writes <code>results/retrieval_eval_&lt;retriever&gt;.json</code>. Gate 1's block <code>parity_vs_faiss</code> reports identical lists, same-set-different-order, different sets, and how many mismatches are explained by exact cosine ties. Published: 298/304 identical, all 6 mismatches one tied pair.</p></div></div>
 
 <div class="step" id="z32"><header><input type="checkbox" aria-label="done"><span class="num">3.2</span><h4>Prompts from Azure, generation locally</h4><span class="where"><span class="tag term">TERMINAL</span> <span class="tag local">local MLX</span></span></header><div class="body">
-<pre>python rag/build_prompts.py --retriever azure-hybrid 10                      # → rag_prompts_azhyb_k10.json
-python rag/build_prompts.py --retriever azure-hybrid --db-policy rank1 10    # → rag_prompts_rank1_azhyb_k10.json
-python rag/generate_rag_mlx.py --prompts-path rag/data/rag_prompts_azhyb_k10.json \
-    --output rag/data/qwen_rag_mlx_azhyb_k10_results.json                     # 6.6 min
-python rag/score_rerank_arms.py azhyb_k10 rank1_azhyb_k10                     # labels already in ARMS</pre>
+<pre>python -m nl2mongo.rag.build_prompts --retriever azure-hybrid 10                      # → rag_prompts_azhyb_k10.json
+python -m nl2mongo.rag.build_prompts --retriever azure-hybrid --db-policy rank1 10    # → rag_prompts_rank1_azhyb_k10.json
+python -m nl2mongo.rag.generate_rag_mlx --prompts-path results/comparisons/rag_hybrid_search/rag_prompts_azhyb_k10.json \
+    --output results/comparisons/rag_hybrid_search/qwen_rag_mlx_azhyb_k10_results.json                     # 6.6 min
+python -m nl2mongo.rag.score_rerank_arms azhyb_k10 rank1_azhyb_k10                     # labels already in ARMS</pre>
 <p>Retrieval labels: <code>azure-vector → azvec</code>, <code>azure-hybrid → azhyb</code>, <code>azure-semantic → azsem</code> (semantic needs the paid Basic tier and was not run). Then McNemar as in the local tab. Expected: 148 and 150.</p></div></div>
 
 <h3>Decision — upgrade to Pay-As-You-Go</h3>
@@ -921,12 +921,12 @@ az cognitiveservices account keys list -g rg-capstone-rag -n rg-capstone-rag</pr
 Put the endpoint, <code>gpt-4o</code> and a key into <code>azure.env</code>.</dd></dl></div></div>
 
 <div class="step" id="z42"><header><input type="checkbox" aria-label="done"><span class="num">4.2</span><h4>Run G1: determinism, full run, rank-1</h4><span class="where"><span class="tag term">TERMINAL</span> <span class="tag cost">~$3.64 total</span></span></header><div class="body">
-<pre>python rag/generate_rag_aoai.py --limit 50 --output rag/data/aoai_gpt4o_k10_det_a.json
-python rag/generate_rag_aoai.py --limit 50 --output rag/data/aoai_gpt4o_k10_det_b.json
-python rag/generate_rag_aoai.py --output rag/data/aoai_gpt4o_k10_results.json                  # ~$1.55
-python rag/generate_rag_aoai.py --prompts-path rag/data/rag_prompts_rank1_k10.json \
-    --output rag/data/aoai_gpt4o_rank1_k10_results.json                                      # ~$1.56
-python rag/score_rerank_arms.py aoai_gpt4o_k10 aoai_gpt4o_rank1_k10</pre>
+<pre>python -m nl2mongo.rag.generate_rag_aoai --limit 50 --output results/current/gpt4o_vote/aoai_gpt4o_k10_det_a.json
+python -m nl2mongo.rag.generate_rag_aoai --limit 50 --output results/current/gpt4o_vote/aoai_gpt4o_k10_det_b.json
+python -m nl2mongo.rag.generate_rag_aoai --output results/current/gpt4o_vote/aoai_gpt4o_k10_results.json                  # ~$1.55
+python -m nl2mongo.rag.generate_rag_aoai --prompts-path results/current/rag_closest/rag_prompts_rank1_k10.json \
+    --output results/current/gpt4o_closest/aoai_gpt4o_rank1_k10_results.json                                      # ~$1.56
+python -m nl2mongo.rag.score_rerank_arms aoai_gpt4o_k10 aoai_gpt4o_rank1_k10</pre>
 <p><code>--output</code> is required here, and the script refuses to resume from a file made from different prompts. Records tokens, <code>system_fingerprint</code> and estimated cost ($2.50 / $10.00 per million tokens in / out) in its manifest. Expected: ~198 and ~212 (± a few; not bit-reproducible).</p></div></div>
 
 <h3>Phase 5 — Deploy the service</h3>
@@ -962,12 +962,12 @@ curl -s -H "x-api-key: $KEY" -H 'content-type: application/json' \
 
 <h3>Phase 6 — Measure</h3>
 <div class="step" id="z61"><header><input type="checkbox" aria-label="done"><span class="num">6.1</span><h4>Smoke benchmark and cold start</h4><span class="where"><span class="tag term">TERMINAL</span></span></header><div class="body">
-<pre>python service/smoke.py smoke --n 50        # first 50 test cases, 6.5 s apart → results/azure_smoke.json
-python service/smoke.py cold --runs 3       # waits for scale-to-zero each time → results/azure_cold_start.json</pre>
+<pre>python apps/service/smoke.py smoke --n 50        # first 50 test cases, 6.5 s apart → results/current/hosted_service/azure_smoke.json
+python apps/service/smoke.py cold --runs 3       # waits for scale-to-zero each time → results/current/hosted_service/azure_cold_start.json</pre>
 <p>The URL and key come from Azure at run time and the key is never written to disk. Spacing requests stays under the 10/min limit, so you measure the service, not the limiter.</p></div></div>
 
 <div class="step" id="z62"><header><input type="checkbox" aria-label="done"><span class="num">6.2</span><h4>Cross-check in App Insights</h4><span class="where"><span class="tag web">WEB UI</span></span></header><div class="body">
-<p>Portal → <code>ai-capstone</code> → <b>Logs</b>. Summarise span durations by name (for example <code>dependencies | where timestamp &gt; ago(1d) | summarize percentiles(duration, 50, 95), count() by name</code>, adjusting the table if your spans land elsewhere). Saved as <code>results/azure_appinsights_latency.csv</code>: embed p50 14 ms, retrieve 43, guard 1, execute 9.</p></div></div>
+<p>Portal → <code>ai-capstone</code> → <b>Logs</b>. Summarise span durations by name (for example <code>dependencies | where timestamp &gt; ago(1d) | summarize percentiles(duration, 50, 95), count() by name</code>, adjusting the table if your spans land elsewhere). Saved as <code>results/current/hosted_service/azure_appinsights_latency.csv</code>: embed p50 14 ms, retrieve 43, guard 1, execute 9.</p></div></div>
 
 <h3>Every session</h3>
 <div class="step" id="z71"><header><input type="checkbox" aria-label="done"><span class="num">S</span><h4>Resume and pause</h4><span class="where"><span class="tag term">TERMINAL</span></span></header><div class="body">
@@ -980,7 +980,7 @@ python service/smoke.py cold --runs 3       # waits for scale-to-zero each time 
 <pre>az group delete -n rg-capstone-rag --yes
 az group delete -n NetworkWatcherRG --yes
 az resource list -o table                      # must print nothing</pre>
-<p>Then in Atlas, delete the read-only user and the NAT IP entry. Check Cost Management the next day. Everything is rebuildable: <code>rag/azure_index.py</code> + <code>infra/deploy.sh</code> + the Foundry deployment (about 20 minutes).</p></div></div>
+<p>Then in Atlas, delete the read-only user and the NAT IP entry. Check Cost Management the next day. Everything is rebuildable: <code>src/nl2mongo/rag/azure_index.py</code> + <code>infra/deploy.sh</code> + the Foundry deployment (about 20 minutes).</p></div></div>
 
 <h3>Rebuilding from zero, in order</h3>
 <ol>
@@ -1061,19 +1061,19 @@ az resource list -o table                      # must print nothing</pre>
 <div class="tscroll"><table>
 <thead><tr><th>Number</th><th>File</th></tr></thead>
 <tbody>
-<tr><td>Baseline 15/304</td><td><code>rag/data/qwen_baseline_testslice_execution_results_mlx.json</code></td></tr>
-<tr><td>RAG 142 (aggregate)</td><td><code>rag/outputs/rag_vs_baseline_scores_mlx.csv</code></td></tr>
-<tr><td>RAG 143 (case file for paired tests, A0)</td><td><code>rag/data/qwen_rag_fk_k10_execution_results.json</code></td></tr>
-<tr><td>RAG no-FK 141</td><td><code>rag/data/qwen_rag_execution_results_mlx.json</code></td></tr>
-<tr><td>Fine-tuned 103</td><td><code>data/finetuned_full304_23db_1000iter_execution_results.json</code></td></tr>
-<tr><td>Rank-1 149</td><td><code>rag/data/qwen_rag_rank1_k10_execution_results.json</code></td></tr>
-<tr><td>Reranking arms</td><td><code>rag/data/qwen_rag_rerankQ*_execution_results.json</code>, <code>results/retrieval_eval.json</code></td></tr>
-<tr><td>Azure hybrid 148 / 150</td><td><code>rag/data/qwen_rag_azhyb_k10_execution_results.json</code>, <code>…rank1_azhyb_k10…</code></td></tr>
-<tr><td>gpt-4o 198 / 212</td><td><code>rag/data/qwen_rag_aoai_gpt4o_k10_execution_results.json</code>, <code>…aoai_gpt4o_rank1_k10…</code></td></tr>
+<tr><td>Baseline 15/304</td><td><code>results/current/baseline/qwen_baseline_testslice_execution_results_mlx.json</code></td></tr>
+<tr><td>RAG 142 (aggregate)</td><td><code>results/current/rag_vote/rag_vs_baseline_scores_mlx.csv</code></td></tr>
+<tr><td>RAG 143 (case file for paired tests, A0)</td><td><code>results/current/rag_vote/qwen_rag_fk_k10_execution_results.json</code></td></tr>
+<tr><td>RAG no-FK 141</td><td><code>results/comparisons/rag_no_foreign_keys/qwen_rag_execution_results_mlx.json</code></td></tr>
+<tr><td>Fine-tuned 103</td><td><code>results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_execution_results.json</code></td></tr>
+<tr><td>Rank-1 149</td><td><code>results/current/rag_closest/qwen_rag_rank1_k10_execution_results.json</code></td></tr>
+<tr><td>Reranking arms</td><td><code>results/comparisons/rag_reranked_*/</code>, <code>results/comparisons/retrieval/retrieval_eval.json</code></td></tr>
+<tr><td>Azure hybrid 148 / 150</td><td><code>results/comparisons/rag_hybrid_search/qwen_rag_azhyb_k10_execution_results.json</code>, <code>…rank1_azhyb_k10…</code></td></tr>
+<tr><td>gpt-4o 198 / 212</td><td><code>results/current/gpt4o_vote/qwen_rag_aoai_gpt4o_k10_execution_results.json</code>, <code>…aoai_gpt4o_rank1_k10…</code></td></tr>
 <tr><td>Gate 1 / Gate 2</td><td><code>results/retrieval_eval_{faiss,azure-vector,azure-hybrid}.json</code></td></tr>
-<tr><td>Determinism</td><td><code>results/aoai_determinism.json</code></td></tr>
-<tr><td>Service latency, accuracy</td><td><code>results/azure_smoke.json</code>, <code>azure_cold_start.json</code>, <code>azure_appinsights_latency.csv</code></td></tr>
-<tr><td>Audits</td><td><code>outputs/false_positive_audit.csv</code>, <code>outputs/sql_crosscheck.csv</code></td></tr>
+<tr><td>Determinism</td><td><code>results/current/gpt4o_vote/aoai_determinism.json</code></td></tr>
+<tr><td>Service latency, accuracy</td><td><code>results/current/hosted_service/azure_smoke.json</code>, <code>azure_cold_start.json</code>, <code>azure_appinsights_latency.csv</code></td></tr>
+<tr><td>Audits</td><td><code>results/current/checks/false_positive_audit.csv</code>, <code>results/current/checks/sql_crosscheck.csv</code></td></tr>
 </tbody></table></div>
 <p>Every generated file has a sibling <code>.manifest.json</code>: model, settings, library versions, git SHA, whether the tree was dirty, and a SHA-256 of the file. The manifest is the authority on how a file was made; <code>CANONICAL_ARTIFACTS.md</code> is the authority on which file to read, and lists every superseded one.</p>
 
@@ -1090,11 +1090,60 @@ az resource list -o table                      # must print nothing</pre>
 <tr><td><b>Manifest</b></td><td>The provenance file next to every generated artifact.</td></tr>
 <tr><td><b>Pool</b></td><td>The 1,213 examples retrieval searches and fine-tuning trains on.</td></tr>
 <tr><td><b>Rank-1 policy</b></td><td>Take the database of the single nearest example.</td></tr>
-<tr><td><b>Schema card</b></td><td>One collection's name, fields and types (+ FK edges), from <code>rag/schema_cards.json</code>.</td></tr>
+<tr><td><b>Schema card</b></td><td>One collection's name, fields and types (+ FK edges), from <code>data/retrieval/schema_cards.json</code>.</td></tr>
 <tr><td><b>Sibling databases</b></td><td>Near-identical databases (<code>college_1/2/3</code>, <code>chinook_1</code>/<code>store_1</code>) that embeddings struggle to tell apart.</td></tr>
 <tr><td><b>Vote policy</b></td><td>The most common database among the 10 neighbours (the default).</td></tr>
 </tbody></table></div>
 </section>
+
+<section class="pane" id="p-cicd" hidden>
+<h2>CI/CD</h2>
+
+<div class="callout"><div class="lab">Status, checked 27 Sep 2026</div>
+<p><b>CI</b> runs <code>scripts/verify.py</code> on every pull request (<code>.github/workflows/verify.yml</code>): the 207 tests plus checks that the published results still reproduce. <b>CD</b> is scripted: <code>infra/deploy.sh</code> built and deployed the Azure service. The resource group is now deleted, so the script can't be re-run without recreating everything (the NAT Gateway alone is about $1/day).</p></div>
+<h3>How <code>infra/deploy.sh</code> ships a version (152 lines, re-runnable)</h3>
+<ol>
+<li><b>Idempotent:</b> every create is guarded by "does it exist?" (<code>exists az ... show || az ... create</code>), so re-running is safe. <code>TAG=v2 ./infra/deploy.sh</code> builds and rolls out a new image.</li>
+<li><b>Clean build context:</b> <code>git archive HEAD</code> exports only committed files to a temp folder, because the first deploy uploaded the working directory and untracked secret files couldn't be ruled out. It warns if service code has uncommitted changes (they won't be in the build).</li>
+<li><b>Cloud build:</b> <code>az acr build</code> builds the image inside Azure Container Registry, so no local Docker is needed.</li>
+<li><b>Secrets:</b> Key Vault (RBAC). The Atlas read-only URI and a generated service API key are stored there; the app reads them as <b>Key Vault references</b> through its <b>system-assigned managed identity</b>. No keys in environment variables or in the image.</li>
+<li><b>Least-privilege roles for the identity:</b> AcrPull, Key Vault Secrets User, Search Index Data Reader, Cognitive Services OpenAI User.</li>
+<li><b>Network:</b> VNet + NAT Gateway, so the app has one static egress IP to allowlist in Atlas; ingress restricted to your IP.</li>
+<li><b>Rollout:</b> <code>az containerapp update --image ...:TAG</code> creates a new <b>revision</b>. <code>pause.sh</code> / <code>resume.sh</code> scale to zero and back.</li>
+</ol>
+<h3>The Dockerfile's choices</h3>
+<ul><li>CPU-only torch from its own index (a much smaller image).</li>
+<li>The MiniLM embedding model is <b>baked in at build time</b> and Hugging Face is set offline, so a cold start never waits on a download.</li>
+<li>Runs as a <b>non-root</b> user (uid 10001).</li></ul>
+<h3>Honest gaps, and what you'd add</h3>
+<ul>
+<li><code>deploy.sh</code> itself runs no tests; only pull requests do. You'd add a deploy workflow: on a tag, run the tests, log in to Azure with <b>OIDC federated credentials</b> (<code>azure/login</code>, no stored password) and run the deploy.</li>
+<li><b>Rollback:</b> Container Apps keeps old revisions. Either shift traffic back to the previous revision, or re-run the script with the previous <code>TAG</code>.</li>
+<li>The script is imperative Azure CLI. <b>Infrastructure as code</b> (Bicep or Terraform) would make the environment declarative and reviewable.</li>
+</ul>
+
+<h3>CI/CD from zero (same in every guide)</h3>
+<ul>
+<li><b>CI (continuous integration):</b> every push or pull request is built and checked by a machine, the same way every time. The point is to catch a break within minutes, on the branch that caused it, before it reaches <code>main</code>.</li>
+<li><b>CD</b> means two different things, and interviewers notice if you mix them up. <b>Continuous delivery</b>: every green build <i>could</i> go to production, but a person presses the button. <b>Continuous deployment</b>: every green build <i>does</i> go out automatically.</li>
+<li><b>GitHub Actions anatomy:</b> a YAML file in <code>.github/workflows/</code>. <b>Triggers</b> (<code>on:</code> push, pull_request, a tag, a schedule, a manual <code>workflow_dispatch</code>) → <b>jobs</b> (run in parallel on fresh machines called <b>runners</b>, e.g. <code>ubuntu-latest</code>, <code>macos-14</code>) → <b>steps</b> (either a reusable <code>uses:</code> action or a shell <code>run:</code>). <b>Secrets</b> are encrypted and masked in logs; <b>variables</b> are plain config. <b>Branch protection / required checks</b> stop a merge until named jobs are green.</li>
+<li><b>Jenkins anatomy:</b> a <code>Jenkinsfile</code> in the repo describes stages; <b>agents</b> run them; a <b>shared library</b> lets a platform team own one pipeline that many repos call with a single line.</li>
+<li><b>The usual Python gates, cheapest first:</b> install from the lockfile exactly (<code>uv sync --frozen</code>: fail rather than silently resolve new versions) → lint (<code>ruff check</code>) → format check (<code>ruff format --check</code>) → type check (<code>mypy</code>) → tests (<code>pytest</code>) → dependency audit (<code>pip-audit</code>) or SAST (static security scanning).</li>
+<li><b>What's different for ML/LLM code:</b> CI must be <b>hermetic</b> (no API keys, no live database, no network model calls), so evaluations run against <b>committed fixtures</b>. A <b>regression gate</b> compares today's code with a saved baseline, ideally with a paired statistical test rather than a raw threshold. Watch for <b>flaky</b> tests (randomness, time, network).</li>
+<li><b>Deployment vocabulary:</b> build an <b>image</b> → push it to a <b>registry</b> → <b>roll out</b> a new version → <b>health checks</b> decide whether it's alive (liveness) and ready for traffic (readiness) → <b>rollback</b> to the previous version if not. <b>Promotion</b> moves one build through dev → test → prod. Secrets come from a vault via an <b>identity</b> (managed identity, IRSA, OIDC), never baked into the image.</li>
+</ul>
+<h3>Interview</h3>
+
+<details class="qa"><summary>What happens when you open a pull request?</summary><div><p>Walk the pipeline in order for one of your projects: trigger, install from the lockfile, lint, format, types, tests, then the gate specific to that project (the eval gate, the audit, the import lint). Say which ones block the merge.</p></div></details>
+<details class="qa"><summary>How do you test LLM code in CI without API keys?</summary><div><p>You don't call the model in CI. Record the inputs and outputs once, commit them as a fixture, and replay today's code over them. Live-model evaluation runs separately and on purpose, with its cost and non-determinism known.</p></div></details>
+<details class="qa"><summary>A test passes locally and fails in CI. What do you check?</summary><div><p>Differences in environment: dependency versions (is the lockfile used?), OS and architecture, time and timezone, missing files or credentials, test order and shared state, network. Reproduce with the exact CI command.</p></div></details>
+<details class="qa"><summary>Continuous delivery vs continuous deployment?</summary><div><p>Delivery: always releasable, a human approves the release. Deployment: every green build ships automatically. Most regulated places (banks) do delivery with an approval step.</p></div></details>
+</section>
+
+
+
+
+
 <footer>Written 26 Sep 2026 against branch azure-deploy. Every command, file, number and default in this guide was checked against the repository that day. Sources for deeper reading: CANONICAL_ARTIFACTS.md, docs/FINDING-*.md, docs/AZURE-PLAN.md.</footer>
 </div>
 <script>

@@ -302,7 +302,7 @@ details.q > summary:hover { color: var(--tune); }
 .toplink { font-family: var(--f-mono); font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); text-decoration: none; }
 </style>
 </head>
-<body>
+<body><div style="margin:12px auto;max-width:900px;padding:10px 14px;border:1px solid #c9a227;border-radius:8px;background:#fff8e1;color:#5c4a00;font:14px/1.5 system-ui">Older companion page. The current, most complete guide is <b>docs/GUIDE.html</b> (updated 27 Sep 2026, including a CI/CD tab). Where the two disagree, trust GUIDE.html.</div>
 <div class="shell">
 
 <aside class="rail">
@@ -633,8 +633,8 @@ tokens more closely and to compute the right answer less often.</caption>
     <tr><td>Self-consistency, k=5 @ T=0.7</td><td class="n">0.719</td><td class="n">0.431</td><td>a much stronger separation</td></tr>
   </tbody>
 </table>
-<caption>Derived for this dossier by joining <code>rag/data/qwen_rag_mlx_results_lp.json</code> and
-<code>rag/data/qwen_rag_mlx_selfconsistency_k5.json</code> to the scored execution results on
+<caption>Derived for this dossier by joining <code>results/current/rag_vote/qwen_rag_mlx_results_lp.json</code> and
+<code>results/current/rag_vote/qwen_rag_mlx_selfconsistency_k5.json</code> to the scored execution results on
 <code>id</code>. The self-consistency figure uses a sampled (T=0.7) run's agreement against the
 <em>greedy</em> run's correctness &mdash; a proxy, and labelled as one.</caption>
 </div>
@@ -694,18 +694,18 @@ reaches the model &mdash; every other component is a literal shared import.</p>
 │  database/mongodb/&lt;db&gt;/*.json ──► MongoDB Atlas (23 dbs, 161 collections)     │
 │      ▲ dump_atlas_to_local.py   ≤5,000 docs/collection, for TYPE INFERENCE only│
 │                                                                               │
-│  data/reference_queries.json    1,517 hand-verified NL → PyMongo pairs        │
-│      │ evaluation/execute_gold.py                                             │
+│  data/questions/reference_queries.json    1,517 hand-verified NL → PyMongo pairs        │
+│      │ src/nl2mongo/evaluation/execute_gold.py                                             │
 │      ▼                                                                        │
-│  data/gold_results.json         1,517 executed results · 0 fail · 4 empty     │
+│  data/questions/gold_results.json         1,517 executed results · 0 fail · 4 empty     │
 └───────────────────────────────────────────────────────────────────────────────┘
                     │
 ┌── STAGE 2 · SPLIT &amp; INDEX ────────────────────────────────────────────────────┐
-│  rag/build_split.py   stratified by database, seed 42, 80/20, 3 assertions    │
-│      ├──► rag/data/rag_fewshot_pool.json   1,213   ─┬─► FAISS index (MiniLM)  │
-│      └──► rag/data/rag_test.json             304    └─► LoRA train/valid      │
+│  src/nl2mongo/rag/build_split.py   stratified by database, seed 42, 80/20, 3 assertions    │
+│      ├──► data/questions/rag_fewshot_pool.json   1,213   ─┬─► FAISS index (MiniLM)  │
+│      └──► data/questions/rag_test.json             304    └─► LoRA train/valid      │
 │                                                        (1,091 / 122)          │
-│  rag/schema_cards.py  161 cards · types from first NON-NULL value · 22 FK edges│
+│  src/nl2mongo/rag/schema_cards.py  161 cards · types from first NON-NULL value · 22 FK edges│
 └───────────────────────────────────────────────────────────────────────────────┘
                     │
 ┌── STAGE 3 · THREE ARMS (one model, one serving stack, one prompt header) ─────┐
@@ -1111,7 +1111,7 @@ correctness</em>, and three entries carry multi-paragraph comments explaining a 
   <b>SIGSEGVs the interpreter</b> &mdash; exit 139, no traceback, nothing catchable.</p>
   <p>Reproduced minimally in both directions: <code>import faiss</code> then torch &rarr; crash on the
   first <code>model(**enc)</code>; <code>import torch</code> then faiss &rarr; clean run, correct
-  results. <code>rag/build_prompts.py</code> imported faiss first because that is alphabetical order,
+  results. <code>src/nl2mongo/rag/build_prompts.py</code> imported faiss first because that is alphabetical order,
   so step 3 of the README's own reproduction recipe died silently right after printing
   <code>Embedder ready.</code>, before a single prompt was built.</p>
   <p>Fixed by pinning import order, with a blank line, a <code># noqa: E402</code>, and an explicit
@@ -1124,8 +1124,8 @@ correctness</em>, and three entries carry multi-paragraph comments explaining a 
 <div class="note warn">
   <span class="lbl">And the honest weakness in that fix</span>
   <p>The import-order invariant is enforced <b>by convention at each call site</b>. It was fixed in
-  <code>rag/build_prompts.py</code> and <code>rag/build_retrieval_index.py</code>, and then
-  <b>recurred in <code>demo_ui/live_inference.py</code></b> &mdash; which imports faiss directly rather
+  <code>src/nl2mongo/rag/build_prompts.py</code> and <code>src/nl2mongo/rag/build_retrieval_index.py</code>, and then
+  <b>recurred in <code>apps/demo/live_inference.py</code></b> &mdash; which imports faiss directly rather
   than going through <code>build_prompts</code>, so it never inherited the fix. There it took down
   the whole Streamlit process at the first <code>embed()</code> call, and because a SIGSEGV is not a
   Python exception, the app's broad <code>except Exception</code> could never have caught it. The
@@ -1203,7 +1203,7 @@ error counter means one bad database cannot abort a 23-database run.</p>
 
 <div class="note good">
   <span class="lbl">Root cause, not another symptom</span>
-  <p><code>rag/schema_cards.py</code> once held a <b>hand-maintained</b> dict of 6 databases. It
+  <p><code>src/nl2mongo/rag/schema_cards.py</code> once held a <b>hand-maintained</b> dict of 6 databases. It
   drifted twice: round 2 added 7 databases without a committed update (the evidence is a stale
   <code>schema_cards.json</code> on disk listing 13 &mdash; someone expanded it locally and never
   committed), and round 3 added 10 more with the dict still at 6. The fix was <em>not</em> to patch
@@ -1446,8 +1446,8 @@ field names it invented, or against the right names in the wrong casing.</p>
   <dl class="def">
     <dt><code>build_full_schema_system_prompt()</code><span class="why">the reuse seam</span></dt>
     <dd><p>Extracted from <code>main()</code> so that <b>four</b> callers get byte-identical prompts:
-    this script, <code>fine_tuning/prepare_data_23db.py</code>,
-    <code>fine_tuning/generate_predictions_23db.py</code>, and <code>demo_ui/live_inference.py</code>.
+    this script, <code>src/nl2mongo/fine_tuning/prepare_data_23db.py</code>,
+    <code>src/nl2mongo/fine_tuning/generate_predictions_23db.py</code>, and <code>apps/demo/live_inference.py</code>.
     Prompt drift between arms would be a confound; sharing a function removes it structurally.</p></dd>
   </dl>
   <dl class="def">
@@ -1506,7 +1506,7 @@ field names it invented, or against the right names in the wrong casing.</p>
 
 <p>You can even read the invariants out of the index file's first bytes:</p>
 
-<pre><code>$ xxd -l 16 rag/data/fewshot.index
+<pre><code>$ xxd -l 16 data/retrieval/fewshot.index
 00000000: 4978 4649 8001 0000 bd04 0000 0000 0000   IxFI............
            └IxFI┘ └0x0180┘   └0x04bd┘
            IndexFlat+IP  384 dims   1213 vectors</code></pre>
@@ -2036,7 +2036,7 @@ prompts, still correct) rather than stranding a database or raising. Note the gr
     <tr><td class="n">5</td><td class="m"><b>store_1</b>, world_1, wta_1</td><td class="n">4,802</td><td class="n">1,200&ndash;1,372</td><td class="n">17</td></tr>
   </tbody>
 </table>
-<caption>The realised partition from <code>fine_tuning/data_23db/split_manifest.json</code>. The
+<caption>The realised partition from <code>data/training/23_databases/split_manifest.json</code>. The
 three <code>college_*</code> databases land in batches 1, 2, 3; <code>flight_2</code>/<code>flight_4</code>
 in 2 and 3; <code>store_1</code> away from both <code>chinook_1</code> (batch 1) and
 <code>sakila_1</code> (batch 4). Batch 5 has three, because 23 is not divisible by 4.
@@ -2078,8 +2078,8 @@ downstream needs a new parser.</p>
 <table>
   <thead><tr><th>Corpus</th><th class="n">Rows</th><th class="n">Chars/example min</th><th class="n">mean</th><th class="n">max</th></tr></thead>
   <tbody>
-    <tr><td class="m">data/train.jsonl (6-db)</td><td class="n">219</td><td class="n">3,764</td><td class="n">4,012</td><td class="n">5,070</td></tr>
-    <tr><td class="m">data/valid.jsonl</td><td class="n">25</td><td class="n">&mdash;</td><td class="n">&mdash;</td><td class="n">&mdash;</td></tr>
+    <tr><td class="m">data/training/6_databases/train.jsonl</td><td class="n">219</td><td class="n">3,764</td><td class="n">4,012</td><td class="n">5,070</td></tr>
+    <tr><td class="m">data/training/6_databases/valid.jsonl</td><td class="n">25</td><td class="n">&mdash;</td><td class="n">&mdash;</td><td class="n">&mdash;</td></tr>
     <tr><td class="m">data_23db/train.jsonl</td><td class="n">1,091</td><td class="n">4,322</td><td class="n">6,365</td><td class="n">11,161</td></tr>
     <tr><td class="m">data_23db/valid.jsonl</td><td class="n">122</td><td class="n">&mdash;</td><td class="n">&mdash;</td><td class="n">&mdash;</td></tr>
   </tbody>
@@ -2115,7 +2115,7 @@ the 1,213-case pool and the 304-case test set.</p>
 id space is actually a key &mdash; without which check #1 is meaningless.</p>
 
 <p>Then defense in depth. The held-out set is copied through <em>deliberately misshapen</em>:
-<code>fine_tuning/data/holdout_eval_cases.json</code> is a JSON array (not JSONL), has no
+<code>data/training/6_databases/holdout_eval_cases.json</code> is a JSON array (not JSONL), has no
 <code>messages</code> key, and is not named <code>test.jsonl</code> &mdash; specifically "so nothing
 about this file invites <code>mlx_lm.lora --data fine_tuning/data --test</code> to touch it." The
 assert catches drift; the filename makes the accident impossible in the first place.</p>
@@ -2175,7 +2175,7 @@ everything else roughly linear &mdash; the numbers sit right where that predicts
 <h3>Scoring, and one row name worth stealing</h3>
 
 <p>Both scoring scripts import <code>connect()</code> and <code>run_model()</code> from
-<code>evaluation/execute_queries.py</code> unchanged &mdash; <code># noqa: E402 &nbsp;reuse, don't
+<code>src/nl2mongo/evaluation/execute_queries.py</code> unchanged &mdash; <code># noqa: E402 &nbsp;reuse, don't
 reimplement</code> &mdash; so there is exactly one scoring implementation across all three arms. Gold
 is filtered to <code>status == "PASS"</code>, and correctness is an identity check
 (<code>execution_accuracy is True</code>) so a missing <code>None</code> can never count as correct.</p>
@@ -2199,7 +2199,7 @@ AllPooled_DO_NOT_QUOTE_ALONE,48,304,15.79</code></pre>
 </div>
 
 <p>Similarly, <code>score_finetuned_23db.py</code> reads baseline and RAG figures <b>live</b> from
-<code>rag/outputs/rag_vs_baseline_scores_mlx.csv</code> rather than hardcoding them &mdash; because
+<code>results/current/rag_vote/rag_vs_baseline_scores_mlx.csv</code> rather than hardcoding them &mdash; because
 that comparison line went stale once before, kept citing RAG at 136/304 after the FK A/B re-run had
 moved it to 141&ndash;142, and silently misled anyone reading the console.</p>
 
@@ -3225,8 +3225,8 @@ could have caught any of them:</b></p>
 <h3>Why a sibling file rather than a key inside the JSON</h3>
 
 <pre><code><span class="c"># every results file in this repo is a JSON *list*, and every consumer --</span>
-<span class="c"># normalize.py, rag/score_rag.py, evaluation/execute_queries.py,</span>
-<span class="c"># visualize_cross_arm_304.py, demo_ui/ -- does json.load(f) and immediately</span>
+<span class="c"># normalize.py, src/nl2mongo/rag/score_rag.py, src/nl2mongo/evaluation/execute_queries.py,</span>
+<span class="c"># visualize_cross_arm_304.py, apps/demo/ -- does json.load(f) and immediately</span>
 <span class="c"># iterates it. Turning the top level into a dict to hold a `_manifest` key</span>
 <span class="c"># would break all of them at once.</span></code></pre>
 
@@ -3405,7 +3405,7 @@ tightened guard would now reject &mdash; which was fixed by allowlisting two rea
 <!-- ============================================================ DEMO -->
 <h2 id="demo"><span class="num">&mdash;</span>The demo UI</h2>
 
-<p><code>streamlit run demo_ui/app.py</code>. Five tabs, ~900 lines across three modules, built for a
+<p><code>streamlit run apps/demo/app.py</code>. Five tabs, ~900 lines across three modules, built for a
 live capstone defense &mdash; which is a specific engineering constraint, not a generic "make a UI" task.</p>
 
 <h3>The curated-vs-live tradeoff, decided explicitly</h3>
@@ -4760,7 +4760,7 @@ self-consistency voting.</p>
 
 <details class="q"><summary>Tell me about the hardest bug you debugged in this project.</summary>
 <div class="ans">
-<p>A segfault with no traceback. <code>rag/build_prompts.py</code> &mdash; step 3 of my own README's
+<p>A segfault with no traceback. <code>src/nl2mongo/rag/build_prompts.py</code> &mdash; step 3 of my own README's
 reproduction recipe &mdash; died silently right after printing <code>Embedder ready.</code>, before a
 single prompt was built. Exit 139. No Python-level error to catch.</p>
 <p>The cause: the venv ships <b>three separate copies of <code>libomp.dylib</code></b>, vendored by
@@ -5509,8 +5509,7 @@ line items.</p>
 <hr>
 
 <p class="sub">Compiled from the repository at <code>ground-truth-verification</code>
-(<code>c77cf06</code>). Every figure traces to <code>outputs/*.csv</code>,
-<code>rag/outputs/*.csv</code>, <code>fine_tuning/outputs/*.csv</code>, a committed
+(<code>c77cf06</code>). Every figure traces to the score tables in <code>results/</code>, a committed
 <code>*.manifest.json</code>, or a case-level execution-results JSON named in
 <code>CANONICAL_ARTIFACTS.md</code>. Two derived results &mdash; the mean-logprob separation and the
 self-consistency accuracy buckets &mdash; were computed for this document by joining committed artifacts,

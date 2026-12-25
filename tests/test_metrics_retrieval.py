@@ -1,4 +1,4 @@
-# Hand-worked assertions for rag/metrics_retrieval.py and rag/relevance.py.
+# Hand-worked assertions for src/nl2mongo/rag/metrics_retrieval.py and src/nl2mongo/rag/relevance.py.
 #
 # WHY THESE ARE HAND-COMPUTED AND NOT GENERATED: the reranking experiment's
 # conclusion is a comparison of nDCG/MRR across arms. A wrong nDCG would not
@@ -11,15 +11,11 @@
 #
 #   python -m pytest tests/test_metrics_retrieval.py -q
 
-import sys
-from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "rag"))
 
-from metrics_retrieval import (  # noqa: E402
+from nl2mongo.rag.metrics_retrieval import (  # noqa: E402
     dcg,
     ndcg_at_k,
     rank_of_first_relevant,
@@ -27,7 +23,7 @@ from metrics_retrieval import (  # noqa: E402
     reciprocal_rank,
     summarize,
 )
-from relevance import (  # noqa: E402
+from nl2mongo.rag.relevance import (  # noqa: E402
     binary_relevance,
     collections_in,
     gold_collections_of,

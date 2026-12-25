@@ -21,11 +21,11 @@ no notebook cell to hand-edit -- just two ordinary local commands.
 
 ## What the FK annotations are
 
-- **`rag/schema_cards.py`** -- an `FK_EDGES` dictionary with 22 canonical
+- **`src/nl2mongo/rag/schema_cards.py`** -- an `FK_EDGES` dictionary with 22 canonical
   join relationships across the original 6 databases, including 3
   type-mismatch warnings (`str->int, use $toInt`). Each schema card carries
   an `fk_edges` list.
-- **`rag/build_prompts.py`** -- `render_schema_block()` renders these below
+- **`src/nl2mongo/rag/build_prompts.py`** -- `render_schema_block()` renders these below
   each collection's fields, e.g.:
   ```
   - concert: { concert_ID (int), ... Stadium_ID (str) }
@@ -57,16 +57,16 @@ consistency check that nothing outside the 6 target databases moved.
 cd ~/Documents/ai-projects/capstone-project/CSAIML-Capstone-Project-20
 
 # With FK annotations (default -- also writes the stably-named rag_prompts_fk.json)
-python rag/build_prompts.py 10
+python -m nl2mongo.rag.build_prompts 10
 
 # Without FK annotations (reproduces the pre-Finding-5 prompt exactly)
-python rag/build_prompts.py 10 nofk
+python -m nl2mongo.rag.build_prompts 10 nofk
 
 # Verify: FK lines present in one, absent in the other
 python -c "
 import json
-fk = json.loads(open('rag/data/rag_prompts_fk.json').read())
-nofk = json.loads(open('rag/data/rag_prompts_nofk.json').read())
+fk = json.loads(open('results/current/rag_vote/rag_prompts_fk.json').read())
+nofk = json.loads(open('results/comparisons/rag_no_foreign_keys/rag_prompts_nofk.json').read())
 fk_count = sum(1 for p in fk if 'FK:' in p['system_prompt'])
 nofk_count = sum(1 for p in nofk if 'FK:' in p['system_prompt'])
 print(f'fk variant:   {fk_count}/{len(fk)} prompts contain FK annotations')
@@ -78,13 +78,13 @@ assert nofk_count == 0, 'nofk variant leaked an FK line -- do not proceed, inves
 ## Step 2: Generate both variants via MLX-LM (Mac terminal, same machine, no Colab)
 
 ```bash
-python rag/generate_rag_mlx.py \
-    --prompts-path rag/data/rag_prompts_fk.json \
-    --output rag/data/qwen_rag_mlx_fk_results.json
+python -m nl2mongo.rag.generate_rag_mlx \
+    --prompts-path results/current/rag_vote/rag_prompts_fk.json \
+    --output results/current/rag_vote/qwen_rag_mlx_fk_results.json
 
-python rag/generate_rag_mlx.py \
-    --prompts-path rag/data/rag_prompts_nofk.json \
-    --output rag/data/qwen_rag_mlx_nofk_results.json
+python -m nl2mongo.rag.generate_rag_mlx \
+    --prompts-path results/comparisons/rag_no_foreign_keys/rag_prompts_nofk.json \
+    --output results/comparisons/rag_no_foreign_keys/qwen_rag_mlx_nofk_results.json
 ```
 
 Both runs use the identical model load, identical machine, identical
@@ -95,27 +95,27 @@ this project (checkpointed after every case) if either run gets interrupted.
 ## Step 3: Normalize and score both (Mac terminal)
 
 ```bash
-python normalize.py rag/data/qwen_rag_mlx_fk_results.json rag/data/qwen_rag_mlx_fk_normalized.json
-python normalize.py rag/data/qwen_rag_mlx_nofk_results.json rag/data/qwen_rag_mlx_nofk_normalized.json
+python -m nl2mongo.normalize results/current/rag_vote/qwen_rag_mlx_fk_results.json results/current/rag_vote/qwen_rag_mlx_fk_normalized.json
+python -m nl2mongo.normalize results/comparisons/rag_no_foreign_keys/qwen_rag_mlx_nofk_results.json results/comparisons/rag_no_foreign_keys/qwen_rag_mlx_nofk_normalized.json
 
 # Score the FK variant
-python rag/score_rag.py 10 data/qwen_baseline_mlx_testslice_normalized.json rag/data/qwen_rag_mlx_fk_normalized.json
-cp rag/outputs/rag_vs_baseline_scores_mlx.csv rag/outputs/rag_vs_baseline_scores_mlx_fk.csv
+python -m nl2mongo.rag.score_rag 10 results/current/baseline/qwen_baseline_mlx_testslice_normalized.json results/current/rag_vote/qwen_rag_mlx_fk_normalized.json
+cp results/current/rag_vote/rag_vs_baseline_scores_mlx.csv results/current/rag_vote/rag_vs_baseline_scores_mlx_fk.csv
 
 # Score the no-FK variant
-python rag/score_rag.py 10 data/qwen_baseline_mlx_testslice_normalized.json rag/data/qwen_rag_mlx_nofk_normalized.json
-cp rag/outputs/rag_vs_baseline_scores_mlx.csv rag/outputs/rag_vs_baseline_scores_mlx_nofk.csv
+python -m nl2mongo.rag.score_rag 10 results/current/baseline/qwen_baseline_mlx_testslice_normalized.json results/comparisons/rag_no_foreign_keys/qwen_rag_mlx_nofk_normalized.json
+cp results/current/rag_vote/rag_vs_baseline_scores_mlx.csv results/comparisons/rag_no_foreign_keys/rag_vs_baseline_scores_mlx_nofk.csv
 
 # Compare
 echo "=== NO-FK ==="
-cat rag/outputs/rag_vs_baseline_scores_mlx_nofk.csv
+cat results/comparisons/rag_no_foreign_keys/rag_vs_baseline_scores_mlx_nofk.csv
 echo ""
 echo "=== WITH FK ==="
-cat rag/outputs/rag_vs_baseline_scores_mlx_fk.csv
+cat results/current/rag_vote/rag_vs_baseline_scores_mlx_fk.csv
 ```
 
-(Double-check `rag/score_rag.py`'s exact positional-arg order against
-`python rag/score_rag.py --help` before running -- this guide reflects the
+(Double-check `src/nl2mongo/rag/score_rag.py`'s exact positional-arg order against
+`python -m nl2mongo.rag.score_rag --help` before running -- this guide reflects the
 signature as of this session; if it's since changed, trust the script.)
 
 ## What to expect

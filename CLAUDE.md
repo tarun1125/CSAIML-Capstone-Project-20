@@ -1,8 +1,10 @@
 # CLAUDE.md
 
-Turns a plain-English question into a MongoDB (PyMongo) query, and measures which way of doing it works best. A query counts as correct only if running it returns the right rows (`README.md:347`).
+Turns a plain-English question into a MongoDB (PyMongo) query, and measures which way of doing it works best. A query counts as correct only if running it returns the right rows (`README.md:384`).
 
 **Read next:** `docs/PRODUCT.md` (who and why) · `docs/DESIGN.md` (how, and past decisions) · `docs/SECURITY.md` (risks) · `CANONICAL_ARTIFACTS.md` (which file holds which number).
+
+**Where things live:** code `src/nl2mongo/` · demo and API service `apps/` · inputs `data/` · results `results/current`, `results/comparisons`, `results/old` (quote only `current`) · chart scripts `analysis/` · training settings and weights `fine_tuning/` · not kept working `archive/`. Ask `src/nl2mongo/paths.py` for a file's place; don't build paths by hand.
 
 ## Working rules (set by the owner)
 
@@ -14,7 +16,7 @@ Turns a plain-English question into a MongoDB (PyMongo) query, and measures whic
 
 ## Set up
 
-Python 3.12 (`service/Dockerfile:7`). Local model runs need an Apple Silicon Mac (`requirements.txt:76`).
+Python 3.12 (`apps/service/Dockerfile:7`). Local model runs need an Apple Silicon Mac (`requirements.txt:76`).
 
 - **To run the checks, on any Mac (Apple Silicon) or Linux machine:**
 
@@ -24,6 +26,7 @@ python3.12 -m venv .venv-verify
 ```
 
 - **For model runs, on the owner's Mac:** `source .venv/bin/activate`. `.venv` is not in git (`.gitignore:7`).
+- **For any `python -m nl2mongo…` command:** run `export PYTHONPATH=src` first.
 - **Do not use `pip install -r requirements.txt`.** It fails: `codebleu` and `tree-sitter` conflict (`requirements.txt:54-74`).
 
 ## Test
@@ -38,28 +41,28 @@ Run it before every commit. Every pull request runs the same command (`.github/w
 
 | What | Command | Needs |
 |---|---|---|
-| Demo, saved examples | `streamlit run demo_ui/app.py` | nothing else (`demo_ui/README.md:42-44`) |
-| Demo, live tab | same | MLX; Atlas only if you tick the box (`demo_ui/README.md:46-65`) |
-| API service | `SERVICE_API_KEY=… uvicorn service.app:app` | Azure OpenAI, Atlas, and Azure Search unless `RETRIEVER=faiss` (`service/pipeline.py:159-190`). The Azure side was deleted (`docs/AZURE-PLAN.md:613-614`) |
-| Demo, "RAG on Azure" tab | same | Its service is gone, but pressing Ask still runs the local model and queries Atlas by default (`demo_ui/app.py:236-237`, `:280-282`) |
-| Audit the scorer | `python evaluation/audit_false_positives.py --csv <new file>` | nothing else |
+| Demo, saved examples | `streamlit run apps/demo/app.py` | nothing else (`apps/demo/README.md:42-44`) |
+| Demo, live tab | same | MLX; Atlas only if you tick the box (`apps/demo/README.md:46-65`) |
+| API service | `SERVICE_API_KEY=… uvicorn --app-dir apps service.app:app` | Azure OpenAI, Atlas, and Azure Search unless `RETRIEVER=faiss` (`apps/service/pipeline.py:154-185`). The Azure side was deleted (`docs/AZURE-PLAN.md:613-614`) |
+| Demo, "RAG on Azure" tab | same | Its service is gone, but pressing Ask still runs the local model; Atlas only if you tick the box (`apps/demo/app.py:235-236`, `:279-281`) |
+| Audit the scorer | `python -m nl2mongo.evaluation.audit_false_positives --csv <new file>` | nothing else |
 
 ## Before you run an experiment script
 
-- **Do not follow "Reproducing a full run" in `README.md:706` as written.** Its default paths are committed result files.
-- **Never run `rag/build_split.py`.** It replaces the test set (`rag/build_split.py:83-86`); only 66 of 304 questions would stay the same.
-- **Never run `evaluation/execute_gold.py`.** It overwrites the reference answers (`:12`, `:76`).
-- **These also overwrite committed files:** `evaluation/execute_queries.py` run directly (`:552-570`), `normalize.py` without two file names (`:14-15`), `rag/build_prompts.py 10` (`:559-585`).
-- **Always pass a new `--output`** to generation scripts. The defaults resume from finished files (`rag/generate_rag_mlx.py:84-107`).
-- **Score a new RAG run with `rag/score_rerank_arms.py <your_run>`,** after adding it to `ARMS`. Without a name it re-scores and overwrites every published run (`:63`). `rag/score_rag.py` overwrites published files (`docs/AZURE-PLAN.md:282-287`).
-- **`fine_tuning/generate_predictions_23db.py` defaults to the old, weaker adapter** (`:93`). Pass `--adapter-path fine_tuning/adapters_23db_1000iter`. Those weights are not in git (`.gitignore:33`).
-- **Keep `embed_utils` imported before `faiss`,** or Python can crash with no error (`rag/build_prompts.py:57`).
-- **Read `execution_accuracy`, not `status`.** `PASS` only means the query ran (`evaluation/execute_queries.py:490`).
+- **Put new runs in `results/new/`,** as "Reproducing a full run" in `README.md` shows. File names must be unique across `results/`: code finds a file by name.
+- **Never run `src/nl2mongo/rag/build_split.py`.** It replaces the test set (`src/nl2mongo/rag/build_split.py:79-82`); only 66 of 304 questions would stay the same.
+- **Never run `src/nl2mongo/evaluation/execute_gold.py`.** It overwrites the reference answers (`:10`, `:74`).
+- **These also overwrite committed files:** `src/nl2mongo/evaluation/execute_queries.py` run directly (`:552-570`), `normalize.py` without two file names (`:14-15`), `src/nl2mongo/rag/build_prompts.py 10` (`:492-518`).
+- **Always pass a new `--output results/new/…`** to generation scripts. The defaults resume from finished files (`src/nl2mongo/rag/generate_rag_mlx.py:81-104`).
+- **Score a new RAG run with `src/nl2mongo/rag/score_rerank_arms.py <your_run>`,** after adding it to `ARMS`. Without a name it re-scores and overwrites every published run (`:58`). `src/nl2mongo/rag/score_rag.py` overwrites published files (`docs/AZURE-PLAN.md:282-287`).
+- **`src/nl2mongo/fine_tuning/generate_predictions_23db.py` defaults to the old, weaker adapter** (`:91`). Pass `--adapter-path fine_tuning/adapters_23db_1000iter`. Those weights are not in git (`.gitignore:33`).
+- **Keep `embed_utils` imported before `faiss`,** or Python can crash with no error (`src/nl2mongo/rag/build_prompts.py:57`).
+- **Read `execution_accuracy`, not `status`.** `PASS` only means the query ran (`src/nl2mongo/evaluation/execute_queries.py:489`).
 
 ## Frozen files
 
-- **Reference answers:** `data/reference_queries.json`, `data/gold_results.json`
-- **Test questions:** `rag/data/rag_test.json`
-- **Published results and their inputs:** every committed file in `data/`, `rag/data/`, `results/`, `outputs/`, `rag/outputs/`, `fine_tuning/outputs/`, `fine_tuning/data/` and `fine_tuning/data_23db/`, plus `rag/schema_cards.json`
+- **Reference answers:** `data/questions/reference_queries.json`, `data/questions/gold_results.json`
+- **Test questions:** `data/questions/rag_test.json`
+- **Published results and their inputs:** every other committed file in `data/` and `results/`, except their `README.md`
 
-`scripts/frozen.sha256` lists their hashes, and the checks fail if one changes. **Never run `scripts/verify.py --write-frozen-list` to make a failure go away;** it needs the owner's approval.
+`scripts/frozen.sha256` lists their hashes, and the checks fail if one changes. Run records (`*.manifest.json`) keep the paths they were written with; never edit them. `src/nl2mongo/moved_files.csv` maps old paths to new. **Never run `scripts/verify.py --write-frozen-list` to make a failure go away;** it needs the owner's approval.

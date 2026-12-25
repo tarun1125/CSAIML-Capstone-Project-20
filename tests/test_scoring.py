@@ -14,23 +14,18 @@
 #
 #   python -m pytest tests/ -q
 
-import sys
-from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(REPO_ROOT / "evaluation"))
 
-from execute_queries import (  # noqa: E402
+from nl2mongo.evaluation.execute_queries import (  # noqa: E402
     check_query_is_safe,
     is_empty,
     materialize_result,
     results_match,
     to_json_safe,
 )
-from normalize import normalize  # noqa: E402
+from nl2mongo.normalize import normalize  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -99,7 +94,7 @@ def test_unprojected_id_breaks_the_match():
 # characterization tests -- they document the scorer's blind spots so a
 # future tightening is visible as a deliberate assertion flip rather than a
 # surprise. Each corresponds to a confirmed case in
-# evaluation/audit_false_positives.py.
+# src/nl2mongo/evaluation/audit_false_positives.py.
 # ---------------------------------------------------------------------------
 
 def test_fp_empty_matches_empty():

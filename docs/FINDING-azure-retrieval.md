@@ -6,7 +6,7 @@ signed 2026-09-24, commit `f075044`. Every claim below is checked against it.
 **Follows:** [`FINDING-reranking.md`](FINDING-reranking.md) (reordering exemplars: no effect) and
 [`FINDING-rank1-vote.md`](FINDING-rank1-vote.md) (changing the database decision: +6, 0 lost).
 **Artifacts:** `results/retrieval_eval_{faiss,azure-vector,azure-hybrid}.json`,
-`rag/data/rag_prompts_{,rank1_}azhyb_k10.json`, `rag/data/qwen_rag_{,rank1_}azhyb_k10_execution_results.json`
+`rag_prompts_{,rank1_}azhyb_k10.json` and `qwen_rag_{,rank1_}azhyb_k10_execution_results.json` in `results/comparisons/rag_hybrid_search/` and `rag_hybrid_closest/`
 
 ---
 
@@ -175,16 +175,16 @@ The whole experiment cost **$0 of Azure credit**.
 ## 8. Reproducing
 
 ```bash
-python rag/azure_index.py                                   # index (Free tier, azure.env)
-python rag/eval_retriever.py --retriever faiss              # positive control
-python rag/eval_retriever.py --retriever azure-vector       # Gate 1
-python rag/eval_retriever.py --retriever azure-hybrid       # Gate 2
-python rag/build_prompts.py --retriever azure-hybrid 10
-python rag/build_prompts.py --retriever azure-hybrid --db-policy rank1 10
-python rag/generate_rag_mlx.py --prompts-path rag/data/rag_prompts_azhyb_k10.json \
-    --output rag/data/qwen_rag_mlx_azhyb_k10_results.json
-python rag/generate_rag_mlx.py --prompts-path rag/data/rag_prompts_rank1_azhyb_k10.json \
-    --output rag/data/qwen_rag_mlx_rank1_azhyb_k10_results.json
-python rag/score_rerank_arms.py azhyb_k10 rank1_azhyb_k10
+python -m nl2mongo.rag.azure_index                                   # index (Free tier, azure.env)
+python -m nl2mongo.rag.eval_retriever --retriever faiss              # positive control
+python -m nl2mongo.rag.eval_retriever --retriever azure-vector       # Gate 1
+python -m nl2mongo.rag.eval_retriever --retriever azure-hybrid       # Gate 2
+python -m nl2mongo.rag.build_prompts --retriever azure-hybrid 10
+python -m nl2mongo.rag.build_prompts --retriever azure-hybrid --db-policy rank1 10
+python -m nl2mongo.rag.generate_rag_mlx --prompts-path results/comparisons/rag_hybrid_search/rag_prompts_azhyb_k10.json \
+    --output results/comparisons/rag_hybrid_search/qwen_rag_mlx_azhyb_k10_results.json
+python -m nl2mongo.rag.generate_rag_mlx --prompts-path results/comparisons/rag_hybrid_closest/rag_prompts_rank1_azhyb_k10.json \
+    --output results/comparisons/rag_hybrid_closest/qwen_rag_mlx_rank1_azhyb_k10_results.json
+python -m nl2mongo.rag.score_rerank_arms azhyb_k10 rank1_azhyb_k10
 ```
 McNemar: `docs/AZURE-PLAN.md`, Phase 3 step 5.

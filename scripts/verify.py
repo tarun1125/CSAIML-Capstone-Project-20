@@ -33,10 +33,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FROZEN_LIST = ROOT / "scripts" / "frozen.sha256"
 
 # "Frozen files" in CLAUDE.md.
-FROZEN_PATHS = [
-    "data", "rag/data", "results", "outputs", "rag/outputs", "fine_tuning/outputs",
-    "fine_tuning/data", "fine_tuning/data_23db", "rag/schema_cards.json",
-]
+# Two README files and an empty placeholder are not results.
+FROZEN_PATHS = ["data", "results", ":!data/README.md", ":!results/README.md", ":!results/new/.gitkeep"]
 
 # The exact model files the prompts were built with, not "whatever is newest".
 EMBEDDER = "sentence-transformers/all-MiniLM-L6-v2"
@@ -45,65 +43,65 @@ EMBEDDER_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "voc
                   "special_tokens_map.json", "model.safetensors"]
 
 # Deleting tests must not make the run greener. Raise this when tests are added.
-MIN_TESTS = 202
+MIN_TESTS = 207
 
 # Every full-size (304 question) run whose rows were saved:
 #   raw model output, cleaned queries, scored rows, published number correct
 RUNS = {
-    "baseline": ("data/qwen_baseline_mlx_testslice_results.json",
-                 "data/qwen_baseline_mlx_testslice_normalized.json",
-                 "rag/data/qwen_baseline_testslice_execution_results_mlx.json", 15),
-    "fine-tuned": ("data/finetuned_full304_23db_1000iter_results.json",
-                   "data/finetuned_full304_23db_1000iter_normalized.json",
-                   "data/finetuned_full304_23db_1000iter_execution_results.json", 103),
-    "fine-tuned, 200 steps": ("data/finetuned_full304_23db_results.json",
-                              "data/finetuned_full304_23db_normalized.json",
-                              "data/finetuned_full304_23db_execution_results.json", 73),
-    "RAG, no foreign keys": ("rag/data/qwen_rag_mlx_nofk_results.json",
-                             "rag/data/qwen_rag_mlx_nofk_normalized.json",
-                             "rag/data/qwen_rag_execution_results_mlx.json", 141),
-    "RAG, re-scored": ("rag/data/qwen_rag_mlx_fk_results.json",
-                       "rag/data/qwen_rag_mlx_fk_normalized.json",
-                       "rag/data/qwen_rag_fk_k10_execution_results.json", 143),
-    "RAG, closest example": ("rag/data/qwen_rag_mlx_rank1_k10_results.json",
-                             "rag/data/qwen_rag_rank1_k10_normalized.json",
-                             "rag/data/qwen_rag_rank1_k10_execution_results.json", 149),
-    "RAG, hybrid search": ("rag/data/qwen_rag_mlx_azhyb_k10_results.json",
-                           "rag/data/qwen_rag_azhyb_k10_normalized.json",
-                           "rag/data/qwen_rag_azhyb_k10_execution_results.json", 148),
-    "RAG, hybrid + closest": ("rag/data/qwen_rag_mlx_rank1_azhyb_k10_results.json",
-                              "rag/data/qwen_rag_rank1_azhyb_k10_normalized.json",
-                              "rag/data/qwen_rag_rank1_azhyb_k10_execution_results.json", 150),
-    "RAG, reranked K=10": ("rag/data/qwen_rag_mlx_rerankQ_k10_results.json",
-                           "rag/data/qwen_rag_rerankQ_k10_normalized.json",
-                           "rag/data/qwen_rag_rerankQ_k10_execution_results.json", 141),
-    "RAG, K=5": ("rag/data/qwen_rag_mlx_k5_results.json",
-                 "rag/data/qwen_rag_k5_normalized.json",
-                 "rag/data/qwen_rag_k5_execution_results.json", 141),
-    "RAG, reranked K=5": ("rag/data/qwen_rag_mlx_rerankQ_k5_results.json",
-                          "rag/data/qwen_rag_rerankQ_k5_normalized.json",
-                          "rag/data/qwen_rag_rerankQ_k5_execution_results.json", 129),
-    "RAG, reranked with query K=5": ("rag/data/qwen_rag_mlx_rerankQQ_k5_results.json",
-                                     "rag/data/qwen_rag_rerankQQ_k5_normalized.json",
-                                     "rag/data/qwen_rag_rerankQQ_k5_execution_results.json", 131),
-    "fine-tuned, 6 databases": ("data/finetuned_full304_results.json",
-                                "data/finetuned_full304_normalized.json",
-                                "data/finetuned_full304_execution_results.json", 48),
-    "gpt-4o": ("rag/data/aoai_gpt4o_k10_results.json",
-               "rag/data/qwen_rag_aoai_gpt4o_k10_normalized.json",
-               "rag/data/qwen_rag_aoai_gpt4o_k10_execution_results.json", 198),
-    "gpt-4o, closest example": ("rag/data/aoai_gpt4o_rank1_k10_results.json",
-                                "rag/data/qwen_rag_aoai_gpt4o_rank1_k10_normalized.json",
-                                "rag/data/qwen_rag_aoai_gpt4o_rank1_k10_execution_results.json", 212),
+    "baseline": ("results/current/baseline/qwen_baseline_mlx_testslice_results.json",
+                 "results/current/baseline/qwen_baseline_mlx_testslice_normalized.json",
+                 "results/current/baseline/qwen_baseline_testslice_execution_results_mlx.json", 15),
+    "fine-tuned": ("results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_results.json",
+                   "results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_normalized.json",
+                   "results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_execution_results.json", 103),
+    "fine-tuned, 200 steps": ("results/old/finetuned_200_steps/finetuned_full304_23db_results.json",
+                              "results/old/finetuned_200_steps/finetuned_full304_23db_normalized.json",
+                              "results/old/finetuned_200_steps/finetuned_full304_23db_execution_results.json", 73),
+    "RAG, no foreign keys": ("results/comparisons/rag_no_foreign_keys/qwen_rag_mlx_nofk_results.json",
+                             "results/comparisons/rag_no_foreign_keys/qwen_rag_mlx_nofk_normalized.json",
+                             "results/comparisons/rag_no_foreign_keys/qwen_rag_execution_results_mlx.json", 141),
+    "RAG, re-scored": ("results/current/rag_vote/qwen_rag_mlx_fk_results.json",
+                       "results/current/rag_vote/qwen_rag_mlx_fk_normalized.json",
+                       "results/current/rag_vote/qwen_rag_fk_k10_execution_results.json", 143),
+    "RAG, closest example": ("results/current/rag_closest/qwen_rag_mlx_rank1_k10_results.json",
+                             "results/current/rag_closest/qwen_rag_rank1_k10_normalized.json",
+                             "results/current/rag_closest/qwen_rag_rank1_k10_execution_results.json", 149),
+    "RAG, hybrid search": ("results/comparisons/rag_hybrid_search/qwen_rag_mlx_azhyb_k10_results.json",
+                           "results/comparisons/rag_hybrid_search/qwen_rag_azhyb_k10_normalized.json",
+                           "results/comparisons/rag_hybrid_search/qwen_rag_azhyb_k10_execution_results.json", 148),
+    "RAG, hybrid + closest": ("results/comparisons/rag_hybrid_closest/qwen_rag_mlx_rank1_azhyb_k10_results.json",
+                              "results/comparisons/rag_hybrid_closest/qwen_rag_rank1_azhyb_k10_normalized.json",
+                              "results/comparisons/rag_hybrid_closest/qwen_rag_rank1_azhyb_k10_execution_results.json", 150),
+    "RAG, reranked K=10": ("results/comparisons/rag_reranked_10/qwen_rag_mlx_rerankQ_k10_results.json",
+                           "results/comparisons/rag_reranked_10/qwen_rag_rerankQ_k10_normalized.json",
+                           "results/comparisons/rag_reranked_10/qwen_rag_rerankQ_k10_execution_results.json", 141),
+    "RAG, K=5": ("results/comparisons/rag_5_examples/qwen_rag_mlx_k5_results.json",
+                 "results/comparisons/rag_5_examples/qwen_rag_k5_normalized.json",
+                 "results/comparisons/rag_5_examples/qwen_rag_k5_execution_results.json", 141),
+    "RAG, reranked K=5": ("results/comparisons/rag_reranked_5/qwen_rag_mlx_rerankQ_k5_results.json",
+                          "results/comparisons/rag_reranked_5/qwen_rag_rerankQ_k5_normalized.json",
+                          "results/comparisons/rag_reranked_5/qwen_rag_rerankQ_k5_execution_results.json", 129),
+    "RAG, reranked with query K=5": ("results/comparisons/rag_reranked_with_query_5/qwen_rag_mlx_rerankQQ_k5_results.json",
+                                     "results/comparisons/rag_reranked_with_query_5/qwen_rag_rerankQQ_k5_normalized.json",
+                                     "results/comparisons/rag_reranked_with_query_5/qwen_rag_rerankQQ_k5_execution_results.json", 131),
+    "fine-tuned, 6 databases": ("results/comparisons/finetuned_6_databases/finetuned_full304_results.json",
+                                "results/comparisons/finetuned_6_databases/finetuned_full304_normalized.json",
+                                "results/comparisons/finetuned_6_databases/finetuned_full304_execution_results.json", 48),
+    "gpt-4o": ("results/current/gpt4o_vote/aoai_gpt4o_k10_results.json",
+               "results/current/gpt4o_vote/qwen_rag_aoai_gpt4o_k10_normalized.json",
+               "results/current/gpt4o_vote/qwen_rag_aoai_gpt4o_k10_execution_results.json", 198),
+    "gpt-4o, closest example": ("results/current/gpt4o_closest/aoai_gpt4o_rank1_k10_results.json",
+                                "results/current/gpt4o_closest/qwen_rag_aoai_gpt4o_rank1_k10_normalized.json",
+                                "results/current/gpt4o_closest/qwen_rag_aoai_gpt4o_rank1_k10_execution_results.json", 212),
 }
 
 # The published score tables. 142 has no saved rows (CANONICAL_ARTIFACTS.md, "The
 # RAG case-level caveat"), so it can be read but not recomputed.
 SCORE_TABLES = [
-    ("rag/outputs/rag_vs_baseline_scores_mlx.csv", "Qwen-Baseline(test-slice)", 15),
-    ("rag/outputs/rag_vs_baseline_scores_mlx.csv", "Qwen-RAG", 142),
-    ("rag/outputs/rag_vs_baseline_scores_mlx_nofk.csv", "Qwen-RAG", 141),
-    ("fine_tuning/outputs/finetuned_23db_scores_1000iter.csv", "Fine-tuned(23db-trained-full304)", 103),
+    ("results/current/rag_vote/rag_vs_baseline_scores_mlx.csv", "Qwen-Baseline(test-slice)", 15),
+    ("results/current/rag_vote/rag_vs_baseline_scores_mlx.csv", "Qwen-RAG", 142),
+    ("results/comparisons/rag_no_foreign_keys/rag_vs_baseline_scores_mlx_nofk.csv", "Qwen-RAG", 141),
+    ("results/current/finetuned_1000_steps/finetuned_23db_scores_1000iter.csv", "Fine-tuned(23db-trained-full304)", 103),
 ]
 
 # The same numbers where people read them.
@@ -118,7 +116,7 @@ STATED = [
 
 # Commit 50d08b8 removed the live service address from this file after its
 # manifest was written, so the recorded hash can no longer match.
-EDITED_AFTER_MANIFEST = {"results/azure_smoke.manifest.json"}
+EDITED_AFTER_MANIFEST = {"results/current/hosted_service/azure_smoke.manifest.json"}
 
 
 class Failed(Exception):
@@ -186,6 +184,7 @@ def check_tests():
 
 def check_frozen():
     """Published results, reference answers and test questions are unchanged."""
+    from nl2mongo.paths import current_path
     expected = dict(reversed(line.split("  ", 1)) for line in FROZEN_LIST.read_text().splitlines())
     problems = []
     for path, digest in expected.items():
@@ -200,10 +199,12 @@ def check_frozen():
     manifests, hashed = git("ls-files", "*.manifest.json").splitlines(), 0
     for path in manifests:
         record = load(path)
+        # Run records keep the path they were written with; follow the file to its place today.
+        made = current_path(record["results_file"])
         if path in EDITED_AFTER_MANIFEST:
             continue
-        if sha256(ROOT / record["results_file"]) != record["results_sha256"]:
-            problems.append(f"{path} does not match {record['results_file']}")
+        if sha256(ROOT / made) != record["results_sha256"]:
+            problems.append(f"{path} does not match {made}")
         hashed += 1
     fail_if(problems, "results differ from the record made when they were produced")
     return f"{len(expected)} files unchanged, {hashed} run records match"
@@ -211,18 +212,17 @@ def check_frozen():
 
 def check_scores():
     """Rebuild every published score from saved model output and saved rows."""
-    sys.path[:0] = [str(ROOT), str(ROOT / "evaluation")]
-    from execute_queries import check_query_is_safe, results_match
+    from nl2mongo.evaluation.execute_queries import check_query_is_safe, results_match
 
-    gold = {str(r["id"]): r["result"] for r in load("data/gold_results.json")}
-    test_ids = {str(c["id"]) for c in load("rag/data/rag_test.json")}
-    pool_ids = {str(c["id"]) for c in load("rag/data/rag_fewshot_pool.json")}
+    gold = {str(r["id"]): r["result"] for r in load("data/questions/gold_results.json")}
+    test_ids = {str(c["id"]) for c in load("data/questions/rag_test.json")}
+    pool_ids = {str(c["id"]) for c in load("data/questions/rag_fewshot_pool.json")}
     problems = []
     if (len(test_ids), len(pool_ids), len(test_ids & pool_ids)) != (304, 1213, 0):
         problems.append(f"split is {len(test_ids)} test / {len(pool_ids)} examples / "
                         f"{len(test_ids & pool_ids)} shared; expected 304 / 1213 / 0")
     problems += [f"reference answer {r['id']} is rejected by the safety check"
-                 for r in load("data/reference_queries.json")
+                 for r in load("data/questions/reference_queries.json")
                  if not check_query_is_safe(r["normalized_query"])[0]]
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -230,7 +230,7 @@ def check_scores():
         for name, (raw, cleaned, _, _) in RUNS.items():
             out = Path(tmp) / f"{len(jobs)}.json"
             jobs[name] = (out, cleaned, subprocess.Popen(
-                [sys.executable, "normalize.py", raw, str(out)], cwd=ROOT,
+                [sys.executable, "-m", "nl2mongo.normalize", raw, str(out)], cwd=ROOT,
                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True))
         for name, (out, cleaned, job) in jobs.items():
             _, err = job.communicate()
@@ -277,10 +277,10 @@ def check_scores():
 
 def check_audit():
     """The false-positive audit still produces the committed file."""
-    published = ROOT / "outputs" / "false_positive_audit.csv"
+    published = ROOT / "results/current/checks/false_positive_audit.csv"
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "audit.csv"
-        run = subprocess.run([sys.executable, "evaluation/audit_false_positives.py", "--csv", str(out)],
+        run = subprocess.run([sys.executable, "-m", "nl2mongo.evaluation.audit_false_positives", "--csv", str(out)],
                              cwd=ROOT, capture_output=True, text=True)
         if run.returncode:
             raise Failed(f"audit script failed: {run.stderr.strip()[-500:]}")
@@ -292,7 +292,9 @@ def check_audit():
 
 
 def differences(new, old, where=""):
-    """Exact, except numbers may move by 0.00001: processors round differently."""
+    """Exact, except that numbers may move by 0.00001 (processors round differently)
+    and a saved path may be the old place of a file that has moved."""
+    from nl2mongo.paths import current_path
     if isinstance(old, dict) and isinstance(new, dict):
         if set(old) != set(new):
             return [f"{where}: fields differ {sorted(set(old) ^ set(new))[:3]}"]
@@ -303,7 +305,7 @@ def differences(new, old, where=""):
         return [d for i, (n, o) in enumerate(zip(new, old)) for d in differences(n, o, f"{where}/{i}")]
     if isinstance(old, float) and isinstance(new, (int, float)):
         return [] if new == old or abs(new - old) <= 1e-5 else [f"{where}: {new}, saved {old}"]
-    if new == old:
+    if new == old or (isinstance(old, str) and new == current_path(old)):
         return []
     new, old = str(new), str(old)
     at = max(len(os.path.commonprefix([new, old])) - 20, 0)  # show where they part, not how they start
@@ -314,21 +316,21 @@ def check_retrieval():
     """Embed, search, pick the database and build all prompts again."""
     if "VERIFY_EMBEDDER" not in os.environ:
         raise Failed(f"could not download {EMBEDDER}: {os.environ['VERIFY_NO_EMBEDDER']}")
-    # These scripts write next to themselves, so they run in a temporary copy.
+    # These scripts write into the repo they belong to, so they run in a temporary copy.
     jobs = {
-        "rag/data/rag_prompts.json": ["rag/build_prompts.py", "10"],
-        "rag/data/rag_prompts_rank1_k10.json": ["rag/build_prompts.py", "--db-policy", "rank1", "10"],
-        "results/retrieval_eval.json": ["rag/eval_retrieval.py", "--with-execution"],
+        "results/current/rag_vote/rag_prompts.json": ["nl2mongo.rag.build_prompts", "10"],
+        "results/current/rag_closest/rag_prompts_rank1_k10.json": ["nl2mongo.rag.build_prompts", "--db-policy", "rank1", "10"],
+        "results/comparisons/retrieval/retrieval_eval.json": ["nl2mongo.rag.eval_retrieval", "--with-execution"],
     }
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / "repo"
-        for path in git("ls-files", "*.py", "rag/data", "rag/schema_cards.json").splitlines():
+        for path in git("ls-files", "src", "data", "results").splitlines():
             if (ROOT / path).exists():
                 (copy / path).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / path, copy / path)
         for path in jobs:
-            (copy / path).unlink(missing_ok=True)
-        env = os.environ | {"OMP_NUM_THREADS": "2"}
+            (copy / path).write_text("")  # emptied, so a script that writes nothing cannot pass
+        env = os.environ | {"OMP_NUM_THREADS": "2", "PYTHONPATH": str(copy / "src")}
         running = {path: subprocess.Popen([sys.executable, str(ROOT / "scripts/verify.py"), "--run-script", *cmd],
                                           cwd=copy, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
                    for path, cmd in jobs.items()}
@@ -348,10 +350,10 @@ def check_demo():
     """The demo opens and shows the saved examples, and they are the real ones."""
     from streamlit.testing.v1 import AppTest
 
-    sys.path.insert(0, str(ROOT / "demo_ui"))
+    sys.path.insert(0, str(ROOT / "apps" / "demo"))
     from curated_examples import CURATED_EXAMPLES
 
-    app = AppTest.from_file(str(ROOT / "demo_ui" / "app.py"), default_timeout=60).run()
+    app = AppTest.from_file(str(ROOT / "apps" / "demo" / "app.py"), default_timeout=60).run()
     fail_if([e.value for e in app.exception], "the demo crashed")
     problems = []
     for key in ("select_baseline", "select_rag", "select_finetuned", "select_compare"):
@@ -488,14 +490,14 @@ def run_script(argv):
     """Run one of the repo's scripts, unchanged, with the pinned model."""
     import runpy
     block_network()
-    script = Path.cwd() / argv[0]
-    sys.path[:0] = [str(script.parent)]
-    import embed_utils
+    from nl2mongo.rag import embed_utils
+    if not Path(embed_utils.__file__).resolve().is_relative_to(Path.cwd().resolve()):
+        raise SystemExit(f"would run code outside the temporary copy: {embed_utils.__file__}")
     for loader in (embed_utils.AutoTokenizer, embed_utils.AutoModel):
         pinned = functools.partial(loader.from_pretrained, os.environ["VERIFY_EMBEDDER"])
         loader.from_pretrained = lambda name, pinned=pinned: pinned()
-    sys.argv = [str(script), *argv[1:]]
-    runpy.run_path(str(script), run_name="__main__")
+    sys.argv = argv
+    runpy.run_module(argv[0], run_name="__main__", alter_sys=True)
 
 
 def run_child(name):
@@ -545,7 +547,7 @@ def main():
     # be a pass anywhere else.
     env = {k: v for k, v in os.environ.items()
            if not re.search(r"(?i)azure|mongo|atlas|api_?key|token|secret|password", k)}
-    env |= {"PYTHONDONTWRITEBYTECODE": "1", "HF_HUB_OFFLINE": "1", "TOKENIZERS_PARALLELISM": "false",
+    env |= {"PYTHONPATH": str(ROOT / "src"), "PYTHONDONTWRITEBYTECODE": "1", "HF_HUB_OFFLINE": "1", "TOKENIZERS_PARALLELISM": "false",
             "PYTHONUTF8": "1", "STREAMLIT_BROWSER_GATHER_USAGE_STATS": "false"}
     if "retrieval" in names:
         try:

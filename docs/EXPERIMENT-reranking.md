@@ -25,13 +25,13 @@ task-level ground truth to check against. Here there is one — the execution or
 
 | Piece | Where | Note |
 |---|---|---|
-| Exemplar pool, 1,213 items | `rag/data/fewshot_metadata.json` | `{id, question, database, complexity, normalized_query}` |
-| FAISS index | `rag/data/fewshot.index` | `IndexFlatIP` over L2-normalised vectors = exact cosine. Brute force, correct at this scale. |
+| Exemplar pool, 1,213 items | `data/retrieval/fewshot_metadata.json` | `{id, question, database, complexity, normalized_query}` |
+| FAISS index | `data/retrieval/fewshot.index` | `IndexFlatIP` over L2-normalised vectors = exact cosine. Brute force, correct at this scale. |
 | Embedding fn | `rag/embed_utils.embed` | all-MiniLM-L6-v2. **Embeds the `question` text only** — a deliberate choice documented in `build_retrieval_index.py`. |
-| Held-out test set, 304 cases | `rag/data/rag_test.json` | `{id, question, database, complexity, gold_collections, normalized_query, source}` |
-| Retrieval call | `rag/build_prompts.py:263` | `scores, idxs = index.search(qvec, TOP_K)`, `TOP_K` overridable from argv |
-| Existing retrieval metric | `rag/build_prompts.py:342` | `db_match_count / len(test_cases)` — logged, not persisted |
-| Execution oracle | `evaluation/execute_queries.py`, `execute_gold.py` | Runs generated queries against the live cluster, compares returned rows |
+| Held-out test set, 304 cases | `data/questions/rag_test.json` | `{id, question, database, complexity, gold_collections, normalized_query, source}` |
+| Retrieval call | `src/nl2mongo/rag/build_prompts.py:262` | `scores, idxs = index.search(qvec, TOP_K)`, `TOP_K` overridable from argv |
+| Existing retrieval metric | `src/nl2mongo/rag/build_prompts.py:341` | `db_match_count / len(test_cases)` — logged, not persisted |
+| Execution oracle | `src/nl2mongo/evaluation/execute_queries.py`, `execute_gold.py` | Runs generated queries against the live cluster, compares returned rows |
 
 **Two labels are already in the data. Neither needs new annotation.**
 
@@ -46,7 +46,7 @@ task-level ground truth to check against. Here there is one — the execution or
 
 ## 2. Relevance labels — define once, in one module
 
-New file: `rag/relevance.py`. Nothing else may define these.
+New file: `src/nl2mongo/rag/relevance.py`. Nothing else may define these.
 
 > **[CORRECTED] `gold_collections` is inconsistently qualified, and this spec did not say so.**
 > 331 of the 450 entries across the 304 test cases are written `car_1.cars_data`; the other 119
@@ -90,7 +90,7 @@ def graded_relevance(exemplar: dict, case: dict) -> int:
 
 ## 3. Ranking metrics
 
-New file: `rag/metrics_retrieval.py`. Pure functions over a ranked list of relevance grades —
+New file: `src/nl2mongo/rag/metrics_retrieval.py`. Pure functions over a ranked list of relevance grades —
 no FAISS, no I/O, so they are unit-testable against hand-worked examples.
 
 | Metric | Report at | Definition to implement |
@@ -130,7 +130,7 @@ experiment confounds the two.
 
 ## 4. The reranker
 
-New file: `rag/rerank.py`.
+New file: `src/nl2mongo/rag/rerank.py`.
 
 ```
 retrieve top-N with FAISS (N = 50)   ->   cross-encoder scores (question, exemplar_question)
@@ -145,7 +145,7 @@ retrieve top-N with FAISS (N = 50)   ->   cross-encoder scores (question, exempl
   sentence-transformers' `CrossEncoder` is a thin wrapper over exactly this, so the scores are
   comparable to anything published with that class.
 - Cost: 304 × 50 = **15,200 pairs**. **Measured: 17 seconds**, not minutes. Cache scores to
-  `rag/data/rerank_scores.json` keyed by `(case_id, exemplar_id)` so re-running the metrics
+  `results/comparisons/retrieval/rerank_scores.json` keyed by `(case_id, exemplar_id)` so re-running the metrics
   never re-runs the model.
 - **Import order:** `embed_utils` (torch) before `faiss`, same as
   `build_retrieval_index.py`. Three copies of `libomp.dylib` in this venv; wrong order
@@ -172,7 +172,7 @@ run, and it either confirms the original reasoning or corrects it.
 Ranking metrics are the setup. **This is the experiment.**
 
 Take the reranked top-K, feed it through the existing pipeline unchanged —
-`build_prompts.py` → generation → `evaluation/execute_queries.py` → execution accuracy on the
+`build_prompts.py` → generation → `src/nl2mongo/evaluation/execute_queries.py` → execution accuracy on the
 same 304 held-out cases — and put it beside the baseline.
 
 ### The table to fill
@@ -208,13 +208,13 @@ execution correctness across all 304. A near-zero correlation is the headline.
 ## 6. Deliverables
 
 ```
-rag/relevance.py            labels, one definition each
-rag/metrics_retrieval.py    recall@k, MRR, nDCG -- pure, unit-tested
-rag/rerank.py               cross-encoder rerank + score cache
-rag/eval_retrieval.py       driver: writes results/retrieval_eval.json
+src/nl2mongo/rag/relevance.py            labels, one definition each
+src/nl2mongo/rag/metrics_retrieval.py    recall@k, MRR, nDCG -- pure, unit-tested
+src/nl2mongo/rag/rerank.py               cross-encoder rerank + score cache
+src/nl2mongo/rag/eval_retrieval.py       driver: writes results/comparisons/retrieval/retrieval_eval.json
 tests/test_metrics_retrieval.py   hand-worked assertions
-rag/score_rerank_arms.py    [ADDED] execution scoring per arm, reusing
-                            evaluation/execute_queries.run_model unchanged
+src/nl2mongo/rag/score_rerank_arms.py    [ADDED] execution scoring per arm, reusing
+                            nl2mongo.evaluation.execute_queries.run_model unchanged
 docs/FINDING-reranking.md   the filled table and what it means
 ```
 
@@ -222,7 +222,7 @@ docs/FINDING-reranking.md   the filled table and what it means
 argv before its existing positional parsing so every current invocation stays byte-identical
 (verified: rebuilding `rag_prompts.json` changed nothing but an additive `rerank_arm: null`).
 
-`results/retrieval_eval.json` carries every arm's metrics plus the config that produced it
+`results/comparisons/retrieval/retrieval_eval.json` carries every arm's metrics plus the config that produced it
 (N, K, model name, whether query text was included) — so a number can always be traced to
 the run that made it.
 

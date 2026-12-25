@@ -225,3 +225,11 @@ every technical round:
 - ❌ "Azure AI Search improved accuracy." It didn't: 148 vs 143, p = 0.49. It's an infrastructure choice.
 - ❌ "gpt-4o scored 198" as an exact number. Say ~198 ± a few; it isn't bit-reproducible.
 - ❌ "Production." It's a deployed demo service behind an IP allowlist, with no real users.
+
+---
+
+## CI/CD (added 27 Sep 2026, updated 25 Dec 2026)
+
+CI runs `scripts/verify.py` on every pull request (`.github/workflows/verify.yml`): the 207 tests plus checks that the published results still reproduce. Deployment (CD) is `infra/deploy.sh`: idempotent Azure CLI, `git archive` clean build context, `az acr build`, Key Vault references through a managed identity, a new Container Apps revision per `TAG`. Gaps to own: `deploy.sh` itself runs no tests; you'd add a deploy workflow with OIDC login to Azure, and rollback by revision.
+
+The full version, with CI/CD fundamentals and interview questions, is the **CI/CD tab of `docs/GUIDE.html`**, which is the most complete and current guide for this project.

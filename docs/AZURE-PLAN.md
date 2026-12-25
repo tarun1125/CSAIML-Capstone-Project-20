@@ -1,6 +1,6 @@
 # Plan — moving the RAG arm to Azure
 
-**Status:** Phases 0–2 done (2026-09-24). On Azure: `rg-capstone-rag` + Free search service `srch-capstone-22b895` ($0) · **Written:** 2026-09-22 · **Revised:** 2026-09-23
+**Status:** Phases 0–7 done; everything on Azure was deleted on 2026-09-26 (Phase 7). It was `rg-capstone-rag` + Free search service `srch-capstone-22b895` · **Written:** 2026-09-22 · **Revised:** 2026-09-23
 after a code review against this plan · **Budget:** the $200 free-account credit, which expires
 30 days after sign-up
 **Branch to work on:** `azure-deploy` (exists; the code prerequisites below are in `ef8f032`)
@@ -13,12 +13,12 @@ after a code review against this plan · **Budget:** the $200 free-account credi
 
 These were blockers for Phases 4–5. They are fixed, so don't redo them:
 
-- `rag/build_prompts.py` can be imported by a server: argv parsing lives in `main()`, faiss is
+- `src/nl2mongo/rag/build_prompts.py` can be imported by a server: argv parsing lives in `main()`, faiss is
   imported lazily, and `build_system_prompt(neighbors, db, cards_by_db)` is the one function
   that assembles a prompt. **The service calls that, not the individual `render_*` pieces.**
-- `fine_tuning/generation_utils.clean()` imports without MLX installed.
-- `rag/schema_cards.build_cards()` returns all 23 databases on a clean clone (the 17 without local
-  dumps come from `rag/schema_cards.json`), so the Docker image doesn't need `database/`.
+- `nl2mongo.fine_tuning.generation_utils.clean()` imports without MLX installed.
+- `nl2mongo.rag.schema_cards.build_cards()` returns all 23 databases on a clean clone (the 17 without local
+  dumps come from `data/retrieval/schema_cards.json`), so the Docker image doesn't need `database/`.
 - `atlas_env.connect()` reads `MONGODB_URI` from the environment first (the Key Vault reference),
   then falls back to `atlas-credentials.env`.
 - The AST guard rejects `.client` / `.database` / `.collection` (these read other databases) and
@@ -127,18 +127,18 @@ next evening.
 ## Phase 1 — A retriever seam, locally (Day 0–1, no Azure) — ✅ done 2026-09-24
 
 **Status:** built and verified. Five prompt files rebuild byte-identically: `rag_prompts.json`,
-`_fk`, `_rank1_k10`, `_k5` and `_rerankQ_k10`. `rag/eval_retriever.py --retriever faiss` reproduces all 8 published
-bi-encoder metrics in `results/retrieval_eval.json` exactly (positive control), and
+`_fk`, `_rank1_k10`, `_k5` and `_rerankQ_k10`. `src/nl2mongo/rag/eval_retriever.py --retriever faiss` reproduces all 8 published
+bi-encoder metrics in `results/comparisons/retrieval/retrieval_eval.json` exactly (positive control), and
 `tests/test_retrievers.py` pins every existing filename. `AzureSearchRetriever` raises
 `NotImplementedError` until Phase 2 fills it in.
 
 FAISS is called directly in **two** places, and the seam has to cover both:
-`rag/build_prompts.py` (prompts → generation) and `rag/rerank.build_candidates()`, which
-`rag/eval_retrieval.py` uses for the ranking metrics in Gate 2. If only `build_prompts.py` is
-swapped, Gate 2 silently measures FAISS for every arm. (`demo_ui/live_inference.run_rag` is a
+`src/nl2mongo/rag/build_prompts.py` (prompts → generation) and `nl2mongo.rag.rerank.build_candidates()`, which
+`src/nl2mongo/rag/eval_retrieval.py` uses for the ranking metrics in Gate 2. If only `build_prompts.py` is
+swapped, Gate 2 silently measures FAISS for every arm. (`run_rag` in `apps/demo/live_inference.py` is a
 third, but only the demo uses it.)
 
-- [x] `rag/retrievers.py` defines a `Retriever` protocol:
+- [x] `src/nl2mongo/rag/retrievers.py` defines a `Retriever` protocol:
   `search(question: str, qvec: np.ndarray, k: int) -> list[tuple[int, float]]`, which returns
   **row indices** into `fewshot_metadata.json` with their scores. Rows, not exemplar ids: the ids
   are a mix of ints and strings (e.g. `12` vs `"spider-car_1-44"`), and an Azure key is always a
@@ -153,18 +153,18 @@ third, but only the demo uses it.)
   the original plan:** `eval_retrieval.py` did *not* get a `--retriever` flag. It *is* the
   reranking experiment: its cross-encoder cache is keyed on FAISS candidates, and its sanity check
   is pinned to FAISS's recorded vote accuracy, so an Azure candidate list would fail both. Instead,
-  **`rag/eval_retriever.py`** reuses its grading and `metrics_retrieval.summarize`, and does
+  **`src/nl2mongo/rag/eval_retriever.py`** reuses its grading and `metrics_retrieval.summarize`, and does
   Gate 1 and Gate 2 for one retriever at a time (see Phase 3).
 - [x] **Parity gate.** After the refactor, each of these must rebuild **byte-identically**
-  (hash before, rebuild, hash after, then `git checkout -- rag/data/` to drop the rewritten manifests):
+  (hash before, rebuild, hash after, then `git checkout -- results/` to drop the rewritten manifests):
   ```bash
-  shasum rag/data/rag_prompts.json rag/data/rag_prompts_rank1_k10.json rag/data/rag_prompts_k5.json
-  python rag/build_prompts.py 10
-  python rag/build_prompts.py --db-policy rank1 10
-  python rag/build_prompts.py 5
-  python rag/build_prompts.py --rerank rag/data/reranked_neighbors_rerank_question_only.json rerankQ 10
-  git status --short rag/data | grep -v manifest     # must print nothing
-  git checkout -- rag/data/                          # drop the rewritten manifests
+  shasum results/current/rag_vote/rag_prompts.json results/current/rag_closest/rag_prompts_rank1_k10.json results/comparisons/rag_5_examples/rag_prompts_k5.json
+  python -m nl2mongo.rag.build_prompts 10
+  python -m nl2mongo.rag.build_prompts --db-policy rank1 10
+  python -m nl2mongo.rag.build_prompts 5
+  python -m nl2mongo.rag.build_prompts --rerank results/comparisons/retrieval/reranked_neighbors_rerank_question_only.json rerankQ 10
+  git status --short results | grep -v manifest     # must print nothing
+  git checkout -- results/                           # drop the rewritten manifests
   ```
   (The committed files are the "before". Run each command as written: zsh doesn't split a
   quoted `$args` variable into words.)
@@ -179,13 +179,13 @@ and confirm the parity check yourself.
 ## Phase 2 — The AI Search index (Day 1–2) — ✅ done 2026-09-24
 
 **Status:** service `srch-capstone-22b895` (Free, Central India), index `fewshot-exemplars`, 1,213/1,213
-documents. `rag/azure_index.py` builds it; `AzureSearchRetriever` in `rag/retrievers.py` reads it
+documents. `src/nl2mongo/rag/azure_index.py` builds it; `AzureSearchRetriever` in `src/nl2mongo/rag/retrievers.py` reads it
 with the query key. Smoke test: Azure vector search returned FAISS's exact top-10 rows in order
 on two sample questions. **This is not Gate 1.** Gate 1 is all 304 cases against the threshold
-you pre-register. The index definition is saved at `results/azure_index_definition.json`.
+you pre-register. The index definition is saved at `results/current/hosted_service/azure_index_definition.json`.
 
 - [x] Create the service: `az search service create -n srch-capstone-<suffix> -g rg-capstone-rag --sku free -l centralindia`
-- [x] `rag/azure_index.py` creates the index and uploads the 1,213 pool documents:
+- [x] `src/nl2mongo/rag/azure_index.py` creates the index and uploads the 1,213 pool documents:
 
   | Field | Type | Attributes | Why |
   |---|---|---|---|
@@ -198,7 +198,7 @@ you pre-register. The index definition is saved at `results/azure_index_definiti
   | `question_vector` | `Collection(Edm.Single)`, 384 dims | profile `exact` → **exhaustive KNN, cosine** | Exact search, like `IndexFlatIP` |
 
 - [x] **Upload the vectors already in the FAISS index**, not freshly computed ones:
-  `faiss.read_index("rag/data/fewshot.index").reconstruct_n(0, ntotal)` returns the exact float32
+  `faiss.read_index("data/retrieval/fewshot.index").reconstruct_n(0, ntotal)` returns the exact float32
   rows FAISS searches. Re-embedding would usually match, but "usually" is a second variable in A1.
   Query vectors still come from `embed_utils.embed()`, just as in FAISS. Do not use Azure's integrated
   vectorizer or an Azure OpenAI embedding model for this experiment. That would change the
@@ -258,8 +258,8 @@ policy (run `vote`, the canonical default, and `rank1` as a secondary), `schema_
    ≥ 300/304 identical). If A1 misses it, there is a bug (vector upload, field mapping, or
    metric), and **no hybrid result means anything until it's found.** This is the positive
    control, the same job the rank-1 vote did for the reranking harness.
-   **Built:** `python rag/eval_retriever.py --retriever azure-vector` compares every case's
-   top-10 rows against FAISS. It writes `parity_vs_faiss` into `results/retrieval_eval_azure-vector.json`
+   **Built:** `python -m nl2mongo.rag.eval_retriever --retriever azure-vector` compares every case's
+   top-10 rows against FAISS. It writes `parity_vs_faiss` into `results/comparisons/retrieval/retrieval_eval_azure-vector.json`
    with `n_identical`, `n_same_set_diff_order`, `n_diff_set` and `n_mismatch_explained_by_tie`,
    plus, for each mismatch, both row lists with the true cosine of every row. Equal cosines at the
    divergence point are a tie; a different set is a bug. **Run `--retriever faiss` first**:
@@ -274,14 +274,14 @@ policy (run `vote`, the canonical default, and `rank1` as a secondary), `schema_
    resumes from any existing output file without checking which prompts file produced it, so
    reusing a path would mix two arms in one file.
    ```bash
-   python rag/generate_rag_mlx.py --prompts-path rag/data/rag_prompts_azvec_k10.json \
-       --output rag/data/qwen_rag_mlx_azvec_k10_results.json
+   python -m nl2mongo.rag.generate_rag_mlx --prompts-path results/new/rag_prompts_azvec_k10.json \
+       --output results/new/qwen_rag_mlx_azvec_k10_results.json
    ```
    Retrieval already happened in step 1, so **generation needs no Azure resource running**. Pause
    Basic-tier search (see Cost control) before you start an overnight run.
-4. **Score with `rag/score_rerank_arms.py`, not `score_rag.py`.** Add each arm to its `ARMS`
+4. **Score with `src/nl2mongo/rag/score_rerank_arms.py`, not `score_rag.py`.** Add each arm to its `ARMS`
    dict (`"azvec_k10": "qwen_rag_mlx_azvec_k10_results.json"`), then
-   `python rag/score_rerank_arms.py azvec_k10`. It normalizes, refuses partial runs (≠ 304), and
+   `python -m nl2mongo.rag.score_rerank_arms azvec_k10`. It normalizes, refuses partial runs (≠ 304), and
    writes `qwen_rag_azvec_k10_execution_results.json`. **Don't use `score_rag.py` with file
    arguments:** it overwrites `qwen_rag_execution_results_mlx.json` (a committed artifact, the
    no-FK run's case file), and reads its database diagnostic from the default `rag_prompts.json` whatever arm
@@ -300,9 +300,9 @@ policy (run `vote`, the canonical default, and `rank1` as a secondary), `schema_
    import json, sys; sys.path.insert(0, "rag")
    from eval_retrieval import mcnemar_exact
    load = lambda f: {str(r["id"]): r.get("execution_accuracy") is True for r in json.load(open(f))}
-   a0 = load("rag/data/qwen_rag_fk_k10_execution_results.json")       # A0: 143/304, FK on
+   a0 = load("results/current/rag_vote/qwen_rag_fk_k10_execution_results.json")       # A0: 143/304, FK on
    for arm in ["azvec_k10", "azhyb_k10"]:
-       print(arm, mcnemar_exact(a0, load(f"rag/data/qwen_rag_{arm}_execution_results.json")))
+       print(arm, mcnemar_exact(a0, load(f"results/new/qwen_rag_{arm}_execution_results.json")))
    EOF
    ```
 6. **Capture.** Commit, per arm: the prompts file and its manifest, the raw results and their manifest,
@@ -350,7 +350,7 @@ but removes the spending limit.
 model **gpt-4o 2024-11-20**, **Standard** (pay per token), 50K TPM, **NoAutoUpgrade** (pinned).
 gpt-4o-mini was refused ("deprecated since 2026-03-31" for new deployments), and gpt-5-family models
 are reasoning models without temperature 0. Central India offers no pay-per-token gpt-4o/-mini, hence
-East US. Generator: `rag/generate_rag_aoai.py` (T = 0, seed 42, max 300 tokens, `clean()`, v1 endpoint).
+East US. Generator: `src/nl2mongo/rag/generate_rag_aoai.py` (T = 0, seed 42, max 300 tokens, `clean()`, v1 endpoint).
 
 **G1 pre-registration (recorded 2026-09-26, before any G1 result):**
 - Comparison: G1 (gpt-4o on A0's exact `rag_prompts.json`) vs A0 (Qwen 1.5B MLX, **143/304**),
@@ -366,7 +366,7 @@ identical (36/50 ×3). About $2.05 in total, $0.005 per query, p50 2.0 s. Write-
 `docs/FINDING-azure-generator.md`. Optional follow-up: G1 + rank-1 (about $1.55), with a prediction first.
 
 **G1 + rank-1 pre-registration (recorded 2026-09-26, before the run):** gpt-4o on
-`rag/data/rag_prompts_rank1_k10.json` (the same FAISS exemplars; the database comes from the rank-1
+`results/current/rag_closest/rag_prompts_rank1_k10.json` (the same FAISS exemplars; the database comes from the rank-1
 exemplar, 275/304 right vs the vote's 258). **Primary comparison: vs G1-vote (198/304)**, McNemar
 exact, which isolates the database policy with the generator fixed. Secondary: vs Qwen rank-1 (149).
 **Prediction (Tarun): 200+ / 304.** No significance bar set. Noise reference: about ±2 per 50 cases (§2 of
@@ -381,7 +381,7 @@ On the 20 cases where rank-1 fixed the database: gpt-4o 5 → 17 (Qwen 6 → 11)
 - [ ] Create an Azure OpenAI (Foundry) resource and deploy **one small, cheap chat model**. Model
   availability varies by region, so check the Foundry portal and use any region that has it.
   The latency to India doesn't matter for a batch run.
-- [ ] `rag/generate_rag_aoai.py` mirrors `generate_rag_mlx.py`: the same `system_prompt` / user
+- [ ] `src/nl2mongo/rag/generate_rag_aoai.py` mirrors `generate_rag_mlx.py`: the same `system_prompt` / user
   split, temperature 0, the same `clean()` post-processing (import it from
   `fine_tuning/generation_utils`; since `ef8f032` that doesn't need MLX), resumable checkpoints, and a
   manifest recording the model name, version, deployment and API version.
@@ -400,9 +400,9 @@ on this task, per rupee?* Keep it in its own section of the write-up.
 
 ## Phase 5 — Deploy the service (Day 10–14) — ✅ deployed 2026-09-26 (Day 2)
 
-**Status:** live at the Container App `ca-capstone-rag` (Central India), serving **gpt-4o + Azure vector
+**Status:** deleted 2026-09-26; was live at the Container App `ca-capstone-rag` (Central India), serving **gpt-4o + Azure vector
 retrieval + rank-1** (the 212/304 configuration; Azure vector reproduces FAISS per Gate 1). Code:
-`service/` (pipeline, FastAPI app, Dockerfile), `infra/deploy.sh` / `pause.sh` / `resume.sh`, commits
+`apps/service/` (pipeline, FastAPI app, Dockerfile), `infra/deploy.sh` / `pause.sh` / `resume.sh`, commits
 `1fb3c0a`…`2ec2311`. Verified end to end in the cloud: correct rows for three questions, 401 on a
 wrong key, and about 1 s warm (about 90% of it gpt-4o).
 
@@ -420,7 +420,7 @@ wrong key, and about 1 s warm (about 90% of it gpt-4o).
   the 23 databases is optional hardening.
 - **Auth:** managed identity for Search, OpenAI and Key Vault; the Atlas URI and the service API key
   are Key Vault references. Four orphaned role assignments from the first app were removed.
-- **Rate limiter:** a fixed-window placeholder (`service/app.py`). **The token bucket is still Tarun's
+- **Rate limiter:** a fixed-window placeholder (`apps/service/app.py`). **The token bucket is still Tarun's
   to write** (dsa-design-drill 05), keeping the `allow(key)` interface.
 
 
@@ -432,7 +432,7 @@ client ──HTTPS──▶ Container Apps: FastAPI (scale 0→1, 1 vCPU / 2 GiB
                    │ 2. retrieve top-10   ──▶ Azure AI Search   (managed identity or query key)
                    │ 3. build prompt      (build_prompts.build_system_prompt, imported)
                    │ 4. generate          ──▶ Azure OpenAI      (managed identity)
-                   │ 5. AST guard          (evaluation/execute_queries.check_query_is_safe)
+                   │ 5. AST guard          (evaluation.execute_queries.check_query_is_safe)
                    │ 6. execute, read-only ──▶ MongoDB Atlas    (URI from Key Vault)
                    └─ traces ──▶ Application Insights (per-stage latency)
 ```
@@ -440,10 +440,10 @@ client ──HTTPS──▶ Container Apps: FastAPI (scale 0→1, 1 vCPU / 2 GiB
 ### Files (delegate these, then review them)
 
 ```
-service/app.py            POST /query {question} → {database, retrieved_ids, query, rows?, latency_ms{...}}
+apps/service/app.py            POST /query {question} → {database, retrieved_ids, query, rows?, latency_ms{...}}
                           GET  /healthz
-service/Dockerfile        python:3.12-slim, CPU-only torch, MiniLM weights downloaded at BUILD time
-service/requirements.txt  fastapi uvicorn pymongo azure-search-documents openai azure-identity
+apps/service/Dockerfile        python:3.12-slim, CPU-only torch, MiniLM weights downloaded at BUILD time
+apps/service/requirements.txt  fastapi uvicorn pymongo azure-search-documents openai azure-identity
                           azure-monitor-opentelemetry numpy torch(cpu) transformers
 infra/deploy.sh           the az commands below, in order, idempotent
 ```
@@ -453,24 +453,24 @@ infra/deploy.sh           the az commands below, in order, idempotent
 so the deployed path is the same code as the benchmark path. All of these import cleanly inside a
 uvicorn process with no MLX and no faiss (verified in `ef8f032`).
 
-**Don't reuse `demo_ui/live_inference.py` as-is.** It is written for a single demo user and
+**Don't reuse `apps/demo/live_inference.py` as-is.** It is written for a single demo user and
 would misbehave as a service:
 - Each call re-reads the index and metadata, rebuilds all schema cards, and opens a **new
   `MongoClient` that is never closed**. In the service, build the metadata, `cards_by_db`, the
   embedder, the Search client and **one** `MongoClient` once, in FastAPI's lifespan hook.
 - `known_databases()` **fails open**: an empty allowlist means "allow everything". In the
   service, an empty allowlist is a startup error, and the database used is always the
-  *predicted* one, checked against the 23 names in `rag/schema_cards.json`.
+  *predicted* one, checked against the 23 names in `data/retrieval/schema_cards.json`.
 
-**Two more rules for the image:** `.dockerignore` already keeps `database/`, `data/`, the
-adapters and both `.env` files out of the build context. `rag/schema_cards.json` supplies all 23
+**Two more rules for the image:** `.dockerignore` already keeps `database/`, `data/` (except `data/retrieval/`), the
+adapters and both `.env` files out of the build context. `data/retrieval/schema_cards.json` supplies all 23
 schemas, so nothing needs `database/`. Bake the MiniLM weights in at build time
 (`python -c "from embed_utils import get_embedder; get_embedder()"` in a `RUN` step with
 `HF_HOME` set inside the image), or every cold start downloads about 90 MB.
 
 ### Resources
 
-- [ ] Container Registry (Basic) and a cloud build: `az acr create … --sku Basic`, then `az acr build -r <acr> -t capstone-rag:v1 -f service/Dockerfile .`
+- [ ] Container Registry (Basic) and a cloud build: `az acr create … --sku Basic`, then `az acr build -r <acr> -t capstone-rag:v1 -f apps/service/Dockerfile .`
 - [ ] A Container Apps environment backed by Log Analytics, then the app with a
   **system-assigned identity**, `--min-replicas 0 --max-replicas 1`, ingress on port 8000.
 - [ ] **Role assignments for the app's identity**, no keys in environment variables:
@@ -500,7 +500,7 @@ az monitor log-analytics workspace update -g $RG -n $LAW --quota 0.1        # GB
 
 # 2. Registry + image, built in the cloud (no local Docker needed).
 az acr create -g $RG -n $ACR --sku Basic -l $LOC
-az acr build -r $ACR -t capstone-rag:v1 -f service/Dockerfile .
+az acr build -r $ACR -t capstone-rag:v1 -f apps/service/Dockerfile .
 
 # 3. Key Vault (RBAC). Give yourself permission to write secrets, then store the read-only URI.
 az keyvault create -g $RG -n $KV -l $LOC --enable-rbac-authorization true
@@ -561,15 +561,15 @@ Search or OpenAI, wait, then restart the revision before you debug anything else
 ## Phase 6 — Observe, measure, write up (Day 14–16) — measurements done 2026-09-26 (Day 2)
 
 **Measured against the live endpoint** (image `capstone-rag:v2`, gpt-4o + Azure vector + rank-1):
-- **Smoke, 50 pre-declared cases** (`rag_test.json[:50]`, `results/azure_smoke.json`): 50/50 requests
+- **Smoke, 50 pre-declared cases** (`rag_test.json[:50]`, `results/current/hosted_service/azure_smoke.json`): 50/50 requests
   OK, 50/50 passed the guard, database right 49/50, **served correct 35/50** (+2 not comparable,
   capped at 50 rows) vs 36/50 for the offline G1 + rank-1 run on the same cases. The 3 differences are
   the row cap and two opposite-direction flips, within gpt-4o's measured noise.
 - **Latency, client end to end: p50 1.68 s, p95 2.48 s.** Server p50: embed 14 ms, retrieve 43 ms,
   **generate 1,471 ms**, guard 0.7 ms, execute 9 ms. gpt-4o is about 96% of the time.
-- **App Insights agrees** (`results/azure_appinsights_latency.csv`): stage spans match to the ms, and
+- **App Insights agrees** (`results/current/hosted_service/azure_appinsights_latency.csv`): stage spans match to the ms, and
   it shows a one-off 2.6 s `/msi/token` (the first managed-identity token).
-- **Cold start ×3** (`results/azure_cold_start.json`): 35.3 / 34.5 / 27.2 s (median 34.5 s) after 5–6
+- **Cold start ×3** (`results/current/hosted_service/azure_cold_start.json`): 35.3 / 34.5 / 27.2 s (median 34.5 s) after 5–6
   minutes idle; the pipeline accounts for about 2.5 s of it, container start (about 1 GB image,
   CPU torch) for about 25–32 s. A warm follow-up takes 0.94 s. The trade-off: `min-replicas 1` removes
   this but runs outside the free grant. A torch-free (ONNX) embedder is the cheaper fix.
@@ -585,21 +585,21 @@ Do the measurements in **one sitting**: resume at the start (see Cost control) a
 - [ ] **Liveness:** `curl -s https://<fqdn>/healthz`, then one real query:
   `curl -s -H "x-api-key: $KEY" -H 'content-type: application/json' -d '{"question":"How many singers are there?"}' https://<fqdn>/query`.
   Check that `database`, `query` and `rows` look right before measuring anything.
-- [ ] **Smoke benchmark:** `service/smoke.py` replays **the first 50 cases of `rag/data/rag_test.json`**
+- [ ] **Smoke benchmark:** `apps/service/smoke.py` replays **the first 50 cases of `data/questions/rag_test.json`**
   (a fixed, pre-declared slice, not ones you picked). For each case it records client-side
   wall time, the service's `latency_ms` per stage (embed / retrieve / generate / guard /
   execute), the returned query, and **`results_match(rows, gold)`** against
-  `data/gold_results.json`. That last field makes the smoke run a small, served
-  accuracy check too. Write `results/azure_smoke.json` plus a manifest (`run_manifest.write_manifest`)
+  `data/questions/gold_results.json`. That last field makes the smoke run a small, served
+  accuracy check too. Write `results/current/hosted_service/azure_smoke.json` plus a manifest (`run_manifest.write_manifest`)
   that records the image tag, revision name, model deployment and date. Report p50/p95 per stage and end to end.
   Space requests ≥ 6 s apart to stay under the 10/min rate limit, otherwise you measure the limiter.
 - [ ] **Cold start:** wait until the app has scaled to zero, which takes several minutes
   (`az containerapp replica list -g $RG -n $APP` returns nothing). Then time the first request.
-  Do this 3 times and append the timings to `results/azure_smoke.json` under `cold_start_s`. Write down the
+  Do this 3 times and append the timings to `results/current/hosted_service/azure_smoke.json` under `cold_start_s`. Write down the
   trade-off: `min-replicas 1` removes cold starts but runs outside the free grant.
 - [ ] **Server-side cross-check:** in App Insights → Logs, get per-stage percentiles from the spans
   (for example `dependencies | where timestamp > ago(1d) | summarize percentiles(duration, 50, 95), count() by name`,
-  adjusting the table and name to where your spans land). Export it to `results/azure_appinsights_latency.csv`.
+  adjusting the table and name to where your spans land). Export it to `results/current/hosted_service/azure_appinsights_latency.csv`.
   If client and server numbers disagree by more than network time, find out why before writing either down.
 - [ ] **Cost per query** = Azure OpenAI tokens × price, plus the (≈0) Container Apps share.
 - [ ] README: a new section, *Deployment on Azure*, with the architecture sketch, the numbers,
@@ -635,7 +635,7 @@ treat every session as *resume → work → pause*, and check the portal's Cost 
 | Resource | Bills while idle? | "Stop" | "Start" |
 |---|---|---|---|
 | AI Search **Free** | No | nothing to do | — |
-| AI Search **Basic** | **Yes, every hour, and it can't be paused** | **Delete the service** (`az search service delete -g $RG -n $SRCH --yes`) | Recreate it, then `python rag/azure_index.py` (1,213 docs, seconds) |
+| AI Search **Basic** | **Yes, every hour, and it can't be paused** | **Delete the service** (`az search service delete -g $RG -n $SRCH --yes`) | Recreate it, then `python -m nl2mongo.rag.azure_index` (1,213 docs, seconds) |
 | Container Apps (consumption, min 0) | No, once scaled to zero. **But any request wakes it**, and public URLs get scanned by bots | `az containerapp ingress disable -g $RG -n $APP` | `az containerapp ingress enable -g $RG -n $APP --type external --target-port 8000`, then re-apply the IP restriction |
 | Container Apps environment (consumption only) | No | — | — |
 | Container Registry Basic | **Yes, a small flat daily fee**; it can't be paused | only at teardown | — |
@@ -663,7 +663,7 @@ OpenAI resource) is a mistake. Delete it.
 changed), then run `/healthz`. If you're on Basic search and deleted it, recreate the service and the index.
 
 **Kill switch**, if an alert fires and you don't know why: `az group delete -n rg-capstone-rag --yes --no-wait`.
-Everything is rebuildable from `infra/deploy.sh` and `rag/azure_index.py`. The results you care
+Everything is rebuildable from `infra/deploy.sh` and `src/nl2mongo/rag/azure_index.py`. The results you care
 about are already committed (Phase 3 step 6, Phase 6).
 
 **Calendar:** Day 25 teardown, Day 30 credit expiry. Put both in your calendar on Day 0.

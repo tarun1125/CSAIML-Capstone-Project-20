@@ -63,12 +63,11 @@ exists az acr show -g "$RG" -n "$ACR" || az acr create -g "$RG" -n "$ACR" --sku 
 # out of the build context. `git archive` contains tracked files only, so
 # gitignored secrets never leave this machine. (It also means only committed
 # code is deployed -- commit first.)
-git diff --quiet HEAD -- service rag evaluation fine_tuning/generation_utils.py atlas_env.py normalize.py \
+git diff --quiet HEAD -- apps/service src data/retrieval .dockerignore \
   || echo "   WARNING: uncommitted changes in service code are NOT in this build (git archive HEAD)"
 BUILD_DIR=$(mktemp -d); trap 'rm -rf "$BUILD_DIR"' EXIT
-git archive HEAD -- .dockerignore service rag evaluation fine_tuning/generation_utils.py \
-  atlas_env.py normalize.py run_manifest.py | tar -x -C "$BUILD_DIR"
-(cd "$BUILD_DIR" && az acr build -r "$ACR" -t "capstone-rag:$TAG" -f service/Dockerfile .)
+git archive HEAD -- .dockerignore apps/service src data/retrieval | tar -x -C "$BUILD_DIR"
+(cd "$BUILD_DIR" && az acr build -r "$ACR" -t "capstone-rag:$TAG" -f apps/service/Dockerfile .)
 
 say "3. Key Vault (RBAC) + secrets"
 exists az keyvault show -g "$RG" -n "$KV" ||
