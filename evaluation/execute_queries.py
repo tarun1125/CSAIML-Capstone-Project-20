@@ -194,6 +194,48 @@ FORBIDDEN_ATTRIBUTES = {"client", "database", "collection"}
 ALLOWED_BINOPS = (ast.Add, ast.Sub, ast.Div)
 
 
+# Every kind of syntax the queries in this repo use, counted over all 7,109
+# distinct saved queries (2026-12-25). Anything else -- lambda, :=, if/else,
+# and/or, comprehensions, f-strings, * unpacking -- is refused, because each is
+# a way to reach a method or build a value that the other checks cannot see.
+ALLOWED_SYNTAX = (
+    ast.Expression, ast.Call, ast.keyword, ast.Attribute, ast.Subscript, ast.Slice,
+    ast.Name, ast.Load, ast.Constant, ast.List, ast.Tuple, ast.Dict,
+    ast.BinOp, *ALLOWED_BINOPS, ast.UnaryOp, ast.USub,
+)
+
+
+def _check_only_direct_calls(tree) -> tuple[bool, str]:
+    """Reject any method or builtin that is not called directly.
+
+    ALLOWED_METHODS is only consulted for `<expr>.method(...)`, so a method used
+    as a VALUE was never looked at:
+
+        sorted([{}], key=db.c.delete_many)    # sorted() makes the call
+        [db.c.drop][0]()                      # calls a list item
+
+    Both passed the guard and ran the write against a mock database. The rule:
+    an attribute may only be called, or be followed by another .name or [key]
+    (db.<collection>.find); a builtin may only be called; and only an attribute
+    or a plain name may be called."""
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    for node in ast.walk(tree):
+        if not isinstance(node, ALLOWED_SYNTAX):
+            return False, f"syntax not allowed: {type(node).__name__}"
+        if isinstance(node, ast.Call) and not isinstance(node.func, (ast.Attribute, ast.Name)):
+            return False, f"indirect call not allowed: {type(node.func).__name__}"
+
+        parent = parents.get(node)
+        is_called = isinstance(parent, ast.Call) and parent.func is node
+        if isinstance(node, ast.Attribute):
+            is_receiver = isinstance(parent, (ast.Attribute, ast.Subscript)) and parent.value is node
+            if not (is_called or is_receiver):
+                return False, f"method or collection used as a value: {node.attr}"
+        if isinstance(node, ast.Name) and node.id != "db" and not is_called:
+            return False, f"builtin used as a value: {node.id}"
+    return True, ""
+
+
 def check_query_is_safe(query: str) -> tuple[bool, str]:
     try:
         tree = ast.parse(query, mode="eval")
@@ -216,6 +258,11 @@ def check_query_is_safe(query: str) -> tuple[bool, str]:
             "len", "sorted", "list", "dict",
         }:
             return False, f"unexpected name: {node.id}"
+
+    # Methods and builtins must be called directly, never passed around
+    ok, reason = _check_only_direct_calls(tree)
+    if not ok:
+        return False, reason
 
     # Forbidden operators, at any depth (find() filters included)
     ok, reason = _check_forbidden_operators(tree)
