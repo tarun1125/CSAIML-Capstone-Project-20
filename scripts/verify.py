@@ -43,7 +43,7 @@ EMBEDDER_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "voc
                   "special_tokens_map.json", "model.safetensors"]
 
 # Deleting tests must not make the run greener. Raise this when tests are added.
-MIN_TESTS = 207
+MIN_TESTS = 224
 
 # Every full-size (304 question) run whose rows were saved:
 #   raw model output, cleaned queries, scored rows, published number correct

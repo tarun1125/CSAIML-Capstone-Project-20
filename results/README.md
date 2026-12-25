@@ -3,7 +3,7 @@
 - **`current/`** holds the results to quote.
 - **`comparisons/`** holds valid experiments that test one change. Do not quote them as the headline.
 - **`old/`** holds replaced results, kept for history. Never quote them.
-- **`new/`** is empty. Your own runs go there.
+- **`new/`** holds work in progress, and your own runs go there. Do not quote it. It has the 240 practice questions (`src/nl2mongo/rag/practice.py`) and two Qwen runs on them, scored on local database copies, so not comparable with the 304 test questions.
 
 "Correct" means the query was run and returned the right rows. Every score below is out of the same **304 test questions**, except where it says otherwise.
 
