@@ -85,12 +85,10 @@ def known_databases() -> set:
     demo legitimately needs. Returns an empty set if neither source is
     readable, and the caller treats that as "cannot validate, so refuse".
 
-    This used to FAIL OPEN (empty allowlist = allow everything), on the
-    reasoning that a demo refusing to run is worse than the risk. That trade
-    no longer holds: src/nl2mongo/rag/schema_cards.py now always has the committed
-    data/retrieval/schema_cards.json to fall back on, so an empty set means something is
-    genuinely broken, and a broken guard in front of eval() should stop, not
-    wave everything through."""
+    Refusing is safe because schema_cards.py can always fall back on the committed
+    data/retrieval/schema_cards.json: an empty set means something is genuinely
+    broken, and a broken guard in front of eval() should stop, not wave
+    everything through."""
     global _KNOWN_DATABASES_CACHE
     if _KNOWN_DATABASES_CACHE is not None:
         return _KNOWN_DATABASES_CACHE
@@ -172,11 +170,8 @@ def _get_baseline_system_prompt() -> str:
     same as a student handed a textbook with 20+ chapters and asked a question that only makes sense
     against one of them, with no chapter number given.
 
-    Earlier version of this function narrowed the prompt to just the caller's chosen `database` --
-    that was an unintentional simplification that made live-demo baseline easier than the real
-    benchmark condition it's supposed to represent. Fixed 2026-08-29 per explicit instruction to
-    match the benchmark exactly, even though it means a much larger prompt (rebuilt once and cached,
-    since re-reading local schema dumps for 20+ databases on every call would be wasteful).
+    Don't narrow it to the caller's chosen `database`: that would make the live baseline easier
+    than the benchmark. Built once and cached, since re-reading 20+ schema dumps per call is wasteful.
     """
     if "prompt" in _BASELINE_PROMPT_CACHE:
         logger.info("Using cached baseline mega-prompt (%d chars, %d databases)",
@@ -235,12 +230,8 @@ def run_rag(question: str, database: str, top_k: int = 10, max_tokens: int = 300
     # IMPORT ORDER IS LOAD-BEARING -- embed_utils (torch) BEFORE faiss. This
     # venv ships three copies of libomp.dylib (torch, faiss, sklearn); if
     # faiss's copy loads first, the first torch forward pass segfaults the
-    # interpreter. Here that meant the RAG tab took the whole Streamlit
-    # process down at the first embed() call -- SIGSEGV, not an exception, so
-    # execute_against_atlas()'s broad `except Exception` could never have
-    # caught it. Same bug fixed in src/nl2mongo/rag/build_prompts.py and
-    # src/nl2mongo/rag/build_retrieval_index.py; this call site was missed because it
-    # imports faiss directly rather than through build_prompts.
+    # interpreter. That is a SIGSEGV, not an exception, so no `except` can
+    # catch it: the whole Streamlit process goes down.
     from nl2mongo.rag.embed_utils import embed
 
     import faiss  # noqa: E402  MUST come after embed_utils -- see above
@@ -314,9 +305,8 @@ _ATLAS_CLIENT = None
 
 
 def _get_atlas_client(atlas_env):
-    """One MongoClient per process. connect() used to run on every button
-    press, and each call opened a new connection pool that was never closed.
-    MongoClient is thread-safe and meant to be shared."""
+    """One MongoClient per process: each connect() opens a new connection pool,
+    and MongoClient is thread-safe and meant to be shared."""
     global _ATLAS_CLIENT
     if _ATLAS_CLIENT is None:
         _ATLAS_CLIENT = atlas_env.connect()
@@ -328,12 +318,8 @@ def execute_against_atlas(query: str, database: str) -> dict:
     Off by default in the UI -- opt-in, since it needs atlas-credentials.env and a live connection.
 
     IMPORTANT: raw PyMongo results can contain BSON types (ObjectId, datetime) that Python's stock
-    json module -- and therefore Streamlit's st.json() -- cannot serialize. Every other script in this
-    repo runs results through src/nl2mongo/evaluation/execute_queries.py's to_json_safe() before displaying or
-    storing them (see run_model / execute_gold.py); this function was missing that step, which is
-    exactly what produced the "src property must be a valid json object" error in the UI when a
-    result happened to carry a raw ObjectId. Fixed 2026-08-29 -- reusing to_json_safe(), not
-    reimplementing BSON conversion.
+    json module -- and therefore Streamlit's st.json() -- cannot serialize. to_json_safe() converts
+    them, as every other script in this repo does before displaying or storing results.
     """
     from nl2mongo.evaluation.execute_queries import materialize_result, safe_eval_query, to_json_safe  # src/nl2mongo/evaluation/execute_queries.py -- same AST-gated eval
     from nl2mongo.normalize import normalize  # normalize.py -- rewrites Mongo-shell/JS dialect habits into valid Python
@@ -342,10 +328,9 @@ def execute_against_atlas(query: str, database: str) -> dict:
     logger.info("execute_against_atlas(database=%s, query=%r)", database, query[:120])
     try:
         # The database name comes from a free-text st.text_input in app.py and
-        # goes straight into client[database]. run_finetuned() validates it
-        # against KNOWN_23DB_DATABASES, but the baseline and RAG arms did not,
-        # so the demo would happily execute a generated query against ANY
-        # database on the cluster -- including ones this project does not own.
+        # goes straight into client[database]. Unchecked, a generated query
+        # could run against ANY database on the cluster -- including ones
+        # this project does not own.
         # Streamlit has no auth and binds every interface by default, so on
         # conference wifi that is reachable by anyone on the network.
         # Restricted here, at the one place that actually touches Atlas, so
@@ -360,19 +345,9 @@ def execute_against_atlas(query: str, database: str) -> dict:
                 f"Known: {sorted(allowed)}"
             )
 
-        # Every other script in this repo runs generate -> normalize -> execute (see spot_check.py,
-        # generate_baseline_mlx.py, generate_rag_mlx.py, src/nl2mongo/fine_tuning/generate_predictions_23db.py --
-        # all call normalize.py before scoring). This function was calling safe_eval_query() directly
-        # on the RAW model output, skipping that step entirely. The model sometimes writes Mongo-
-        # shell/JS-style literals (bare `null`/`true`/`false`, or camelCase methods like
-        # `countDocuments`) instead of Python's `None`/`True`/`False` / `count_documents` -- valid
-        # Mongo shell syntax, but not valid Python. check_query_is_safe() parses the query as a
-        # Python AST and rejects any identifier it doesn't recognize (its allowlist is only
-        # {"db","None","True","False","len","sorted","list","dict"}), so a bare `null` shows up as
-        # an unrecognized ast.Name and gets rejected as "unexpected name: null" -- correctly refusing
-        # to eval something that isn't safe Python, but the query was never given the chance to be
-        # rewritten into safe Python first. Fixed 2026-08-29 by normalizing before executing, exactly
-        # like the rest of the pipeline.
+        # Normalize before executing, like the scored pipeline. The model sometimes writes Mongo-shell
+        # literals (`null`, `true`) or camelCase methods (`countDocuments`). The safety check parses
+        # Python and rejects names it doesn't know, so without this step a valid query is refused.
         normalized_query = normalize(query)
         if normalized_query != query:
             logger.info("normalize() rewrote the query before execution: %r -> %r",
@@ -383,15 +358,8 @@ def execute_against_atlas(query: str, database: str) -> dict:
         raw_result = safe_eval_query(normalized_query, db)
         raw_type = type(raw_result).__name__
 
-        # Mirror src/nl2mongo/evaluation/execute_queries.py's run_model() EXACTLY: a query like
-        # db.collection.find(...) returns a live, un-materialized pymongo Cursor, not a list --
-        # iterating it here is required before it can be converted to JSON or displayed at all.
-        # (This step was missing in the previous fix, which only added to_json_safe() -- that
-        # alone doesn't help if what's handed to it is still a raw Cursor object; to_json_safe()
-        # only knows how to recurse into dict/list, so an un-materialized Cursor passed straight
-        # through it, got stringified into something like "<pymongo.cursor.Cursor object at ...>"
-        # by Streamlit's JSON encoder, and a bare string at the JSON root is exactly what makes
-        # the frontend's JSON viewer throw "src property must be a valid json object".)
+        # find() returns a live Cursor, not a list. Read it out before to_json_safe(), which only
+        # recurses into dict/list; an unread Cursor makes the UI's JSON viewer fail.
         raw_result = materialize_result(raw_result)
 
         result = to_json_safe(raw_result)
