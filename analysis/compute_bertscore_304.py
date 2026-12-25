@@ -7,10 +7,9 @@ from pathlib import Path
 import pandas as pd
 from bert_score import score
 
-# Does not run as is: these paths are from the machine it was written on.
-ROOT = Path("/home/claude/metrics_304/CSAIML-Capstone-Project-20")
+ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "data/questions/reference_queries.json"
-OUTPUT = Path("/home/claude/metrics_304/bertscore_scores_304.csv")
+OUTPUT = ROOT / "results/new/bertscore_scores_304.csv"
 
 ARMS = {
     "Baseline": ROOT / "results/current/baseline/qwen_baseline_mlx_testslice_normalized.json",
@@ -59,6 +58,7 @@ for name, path in ARMS.items():
     rows.extend(evaluate(name, pred, reference))
 
 df = pd.DataFrame(rows)
+OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 df.to_csv(OUTPUT, index=False)
 print("\nSaved:", OUTPUT)
 print(df.groupby("arm")[["precision", "recall", "f1"]].mean().round(4))

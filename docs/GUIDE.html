@@ -786,7 +786,7 @@ python -m nl2mongo.evaluation.crosscheck_sql_gold --spider-root ../spider_data  
 <pre>python analysis/visualize_cross_arm_304.py      # results/current/figures/*_304.png
 python analysis/visualize_final_comparison.py   # final_arm_comparison_n304.png
 python analysis/visualize_codebleu_304.py       # codebleu_vs_execution_accuracy_304.png</pre>
-<p><b>BERTScore:</b> <code>compute_bertscore_304.py</code> writes to <code>/home/claude/metrics_304/…</code>, a path from the machine it was written on that doesn't exist on your Mac. Change its <code>OUTPUT</code> line to <code>Path("results/new/bertscore_scores_304.csv")</code> first. <code>roberta-large</code> is already cached.</p>
+<p><b>BERTScore:</b> <code>compute_bertscore_304.py</code> writes to <code>results/new/bertscore_scores_304.csv</code>. <code>roberta-large</code> is already cached.</p>
 <p><b>Not regenerable:</b> <code>finetuned_23db_1000iter_loss_and_memory.png</code>; its plotting script was never committed (the data, <code>training_log_1000iter.txt</code>, is).</p></div></div>
 
 <div class="step" id="cF3"><header><input type="checkbox" aria-label="done"><span class="num">F3</span><h4>Confidence signals</h4><span class="where"><span class="tag local">local</span></span></header><div class="body">
