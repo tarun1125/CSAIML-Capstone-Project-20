@@ -646,7 +646,7 @@ pip install mlx-lm                         # installed on its own on purpose
 pip install scipy                          # used by the McNemar code</pre></dd>
 <dt>Note</dt><dd>A full <code>pip install -r requirements.txt</code> can refuse on a declared (not real) conflict between <code>codebleu==0.7.0</code> and <code>tree-sitter</code>. The fix, documented in <code>requirements.txt</code>: install <code>mlx-lm</code> standalone as above. The Azure steps also need <code>azure-search-documents</code>, <code>openai</code> and <code>azure-identity</code>; they're already in this Mac's <code>.venv</code> (checked 26 Sep). On a new machine: <code>pip install -r apps/service/requirements.txt</code>.</dd>
 <dt>Check</dt><dd><pre>python -c "import mlx.core as mx; print(mx.default_device())"   # Device(gpu, 0)
-python -m pytest tests -q                                         # 178 passed</pre></dd></dl></div></div>
+python -m pytest tests -q                                         # 207 passed</pre></dd></dl></div></div>
 
 <div class="step" id="c0c"><header><input type="checkbox" aria-label="done"><span class="num">0.3</span><h4>Atlas credentials</h4><span class="where"><span class="tag web">Atlas web UI</span> <span class="tag local">local file</span></span></header><div class="body">
 <dl class="kv"><dt>Needs</dt><dd>Your MongoDB Atlas cluster with the 23 databases loaded (it is, today). In Atlas (cloud.mongodb.com) → <b>Network Access</b>, your current home IP must be allowed, or every Atlas step times out after 8 seconds.</dd>
@@ -1100,7 +1100,7 @@ az resource list -o table                      # must print nothing</pre>
 <h2>CI/CD</h2>
 
 <div class="callout"><div class="lab">Status, checked 27 Sep 2026</div>
-<p><b>No CI workflow</b> in this repo; the 178 tests run locally with <code>pytest</code>. There <b>is</b> scripted <b>CD</b>: <code>infra/deploy.sh</code> built and deployed the Azure service. The resource group is now deleted, so the script can't be re-run without recreating everything (the NAT Gateway alone is about $1/day).</p></div>
+<p><b>CI</b> runs <code>scripts/verify.py</code> on every pull request (<code>.github/workflows/verify.yml</code>): the 207 tests plus checks that the published results still reproduce. <b>CD</b> is scripted: <code>infra/deploy.sh</code> built and deployed the Azure service. The resource group is now deleted, so the script can't be re-run without recreating everything (the NAT Gateway alone is about $1/day).</p></div>
 <h3>How <code>infra/deploy.sh</code> ships a version (152 lines, re-runnable)</h3>
 <ol>
 <li><b>Idempotent:</b> every create is guarded by "does it exist?" (<code>exists az ... show || az ... create</code>), so re-running is safe. <code>TAG=v2 ./infra/deploy.sh</code> builds and rolls out a new image.</li>
@@ -1117,7 +1117,7 @@ az resource list -o table                      # must print nothing</pre>
 <li>Runs as a <b>non-root</b> user (uid 10001).</li></ul>
 <h3>Honest gaps, and what you'd add</h3>
 <ul>
-<li>Nothing runs the tests before a deploy. You'd add a GitHub Actions workflow: tests on every PR; on a tag, log in to Azure with <b>OIDC federated credentials</b> (<code>azure/login</code>, no stored password) and run the deploy.</li>
+<li><code>deploy.sh</code> itself runs no tests; only pull requests do. You'd add a deploy workflow: on a tag, run the tests, log in to Azure with <b>OIDC federated credentials</b> (<code>azure/login</code>, no stored password) and run the deploy.</li>
 <li><b>Rollback:</b> Container Apps keeps old revisions. Either shift traffic back to the previous revision, or re-run the script with the previous <code>TAG</code>.</li>
 <li>The script is imperative Azure CLI. <b>Infrastructure as code</b> (Bicep or Terraform) would make the environment declarative and reviewable.</li>
 </ul>

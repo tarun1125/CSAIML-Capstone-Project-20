@@ -228,8 +228,8 @@ every technical round:
 
 ---
 
-## CI/CD (added 27 Sep 2026)
+## CI/CD (added 27 Sep 2026, updated 25 Dec 2026)
 
-No CI workflow; the 178 tests run locally (`pytest`). Deployment (CD) is `infra/deploy.sh`: idempotent Azure CLI, `git archive` clean build context, `az acr build`, Key Vault references through a managed identity, a new Container Apps revision per `TAG`. Gaps to own: nothing runs the tests before a deploy; you'd add GitHub Actions with OIDC login to Azure, and rollback by revision.
+CI runs `scripts/verify.py` on every pull request (`.github/workflows/verify.yml`): the 207 tests plus checks that the published results still reproduce. Deployment (CD) is `infra/deploy.sh`: idempotent Azure CLI, `git archive` clean build context, `az acr build`, Key Vault references through a managed identity, a new Container Apps revision per `TAG`. Gaps to own: `deploy.sh` itself runs no tests; you'd add a deploy workflow with OIDC login to Azure, and rollback by revision.
 
 The full version, with CI/CD fundamentals and interview questions, is the **CI/CD tab of `docs/GUIDE.html`**, which is the most complete and current guide for this project.

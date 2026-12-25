@@ -64,7 +64,7 @@ The other two approaches skip retrieval. The baseline sees every schema at once 
 - **389 pairs have no difficulty label,** 79 of them in the test set (`README.md:161-163` for the 79; count the empty `complexity` values in `data/questions/reference_queries.json` for the 389).
 - **Some old files have current-looking names.** Trust the folder (`results/current`, `comparisons` or `old`), not the file name.
 - **On a Mac, `faiss` can crash Python.** It and `torch` each load their own OpenMP library. The tests pass with `scikit-learn` 1.9.0 installed and crash without it, so `requirements-verify.in` pins it. Why that version helps is UNKNOWN.
-- **Some docs are out of date.** `docs/AZURE-PLAN.md:3` says phases 0–2 are done; `:611-614` says everything is done and deleted. `README.md:717` says 47 tests; that file now has 57. Code comments cite `docs/BACKLOG.md`, which is not in the repo.
+- **Some docs are out of date.** Code comments cite `docs/BACKLOG.md`, which is not in the repo.
 
 ## UNKNOWN
 

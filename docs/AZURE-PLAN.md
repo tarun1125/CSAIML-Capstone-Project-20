@@ -1,6 +1,6 @@
 # Plan — moving the RAG arm to Azure
 
-**Status:** Phases 0–2 done (2026-09-24). On Azure: `rg-capstone-rag` + Free search service `srch-capstone-22b895` ($0) · **Written:** 2026-09-22 · **Revised:** 2026-09-23
+**Status:** Phases 0–7 done; everything on Azure was deleted on 2026-09-26 (Phase 7). It was `rg-capstone-rag` + Free search service `srch-capstone-22b895` · **Written:** 2026-09-22 · **Revised:** 2026-09-23
 after a code review against this plan · **Budget:** the $200 free-account credit, which expires
 30 days after sign-up
 **Branch to work on:** `azure-deploy` (exists; the code prerequisites below are in `ef8f032`)
@@ -400,7 +400,7 @@ on this task, per rupee?* Keep it in its own section of the write-up.
 
 ## Phase 5 — Deploy the service (Day 10–14) — ✅ deployed 2026-09-26 (Day 2)
 
-**Status:** live at the Container App `ca-capstone-rag` (Central India), serving **gpt-4o + Azure vector
+**Status:** deleted 2026-09-26; was live at the Container App `ca-capstone-rag` (Central India), serving **gpt-4o + Azure vector
 retrieval + rank-1** (the 212/304 configuration; Azure vector reproduces FAISS per Gate 1). Code:
 `apps/service/` (pipeline, FastAPI app, Dockerfile), `infra/deploy.sh` / `pause.sh` / `resume.sh`, commits
 `1fb3c0a`…`2ec2311`. Verified end to end in the cloud: correct rows for three questions, 401 on a

@@ -714,7 +714,7 @@ Verified additive: rebuilding changed 0 of 304 `system_prompt`s and 0 of 304
 
 ## Tests
 
-There were none before. `tests/test_scoring.py` (47 tests, no network, no Atlas)
+There were none before. `tests/test_scoring.py` (57 tests, no network, no Atlas)
 pins the two pieces of logic every published number depends on: `results_match()`
 — what counts as a correct query — and `normalize()` — what the model's raw
 output is rewritten into before it executes. The four known false-positive
