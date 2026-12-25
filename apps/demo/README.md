@@ -87,5 +87,6 @@ Sends the question to the deployed service (`apps/service/`, gpt-4o + Azure AI S
 rank-1 database policy) and, optionally, runs the local RAG arm (Qwen2.5-Coder-1.5B on MLX, FAISS,
 majority vote) on the same question, side by side. It shows each system's database, query, rows and
 per-stage latency. The service URL and API key are resolved through the Azure CLI (key from Key
-Vault, in memory only), or from `AZURE_SERVICE_URL` / `SERVICE_API_KEY`. Run `./infra/resume.sh`
-first; the tab says so if the service is paused. The first request after idle takes ~30 s (cold start).
+Vault, in memory only), or from `AZURE_SERVICE_URL` / `SERVICE_API_KEY`. The service was deleted on
+2026-09-26, so the Azure side needs a redeploy (`./infra/deploy.sh`, which costs money) or those two
+settings pointing at a running copy. Running queries against Atlas is off until you tick the box.

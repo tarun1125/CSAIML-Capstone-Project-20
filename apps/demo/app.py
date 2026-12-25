@@ -234,11 +234,11 @@ def render_azure_tab():
     question = st.text_area("Question", value="What is the average horsepower of the cars before 1980?",
                             key="azure_q")
     also_local = st.checkbox("Also run the local RAG (Qwen on MLX) for a side-by-side comparison", value=True)
-    execute = st.checkbox("Execute the generated queries against Atlas", value=True, key="azure_exec")
+    execute = st.checkbox("Execute the generated queries against Atlas", value=False, key="azure_exec")
 
     if not st.button("Ask", type="primary", key="azure_ask"):
-        st.info("The Azure service is paused between sessions: run `./infra/resume.sh` first. "
-                "The first request after it has been idle takes ~30 s (cold start).")
+        st.info("The Azure service was deleted on 2026-09-26. To use this tab, redeploy it with `./infra/deploy.sh` "
+                "(this costs money), or set `AZURE_SERVICE_URL` and `SERVICE_API_KEY` to a running copy.")
         return
 
     col_az, col_local = st.columns(2)

@@ -6,9 +6,9 @@ that, from Azure itself via the az CLI and the resource names in the gitignored
 azure.env -- the key is read from Key Vault into memory and never written or
 displayed.
 
-The deployed service is paused between sessions (infra/pause.sh disables
-ingress), so every failure mode here returns a message that says what to do,
-rather than raising into the UI.
+The deployed service was deleted on 2026-09-26 (docs/AZURE-PLAN.md, Phase 7),
+so every failure mode here returns a message that says what to do, rather than
+raising into the UI.
 """
 
 import json
@@ -38,7 +38,7 @@ def _az(*args) -> str:
     except FileNotFoundError as exc:
         raise AzureServiceUnavailable("Azure CLI (az) not found -- set AZURE_SERVICE_URL and SERVICE_API_KEY") from exc
     if out.returncode != 0:
-        raise AzureServiceUnavailable(f"az {' '.join(args[:3])} failed -- are you logged in (az login)?")
+        raise AzureServiceUnavailable(f"az {' '.join(args[:3])} failed -- the service was deleted on 2026-09-26 (redeploy: ./infra/deploy.sh), or you need az login")
     return out.stdout.strip()
 
 
@@ -58,7 +58,7 @@ def target() -> dict:
             fqdn = _az("containerapp", "show", "-g", env["RG"], "-n", env["APP"],
                        "--query", "properties.configuration.ingress.fqdn")
             if not fqdn:
-                raise AzureServiceUnavailable("the app has no public URL -- ingress is off; run ./infra/resume.sh")
+                raise AzureServiceUnavailable("the app has no public URL -- ingress is off; if you redeployed it, run ./infra/resume.sh")
             url = "https://" + fqdn
         if not key:
             key = _az("keyvault", "secret", "show", "--vault-name", env["KV"], "-n", "service-api-key",
@@ -81,7 +81,7 @@ def health(timeout: float = 10) -> dict:
         raise AzureServiceUnavailable(f"health check returned HTTP {exc.code}") from exc
     except (urllib.error.URLError, TimeoutError) as exc:
         raise AzureServiceUnavailable(
-            f"can't reach {t['url']} ({exc}) -- the service is probably paused; run ./infra/resume.sh"
+            f"can't reach {t['url']} ({exc}) -- the service was deleted on 2026-09-26; redeploy with ./infra/deploy.sh"
         ) from exc
 
 
@@ -102,4 +102,4 @@ def ask(question: str, execute: bool = True, timeout: float = 120) -> dict:
                  403: "your IP isn't allowed -- update MYIP and run ./infra/resume.sh"}
         raise AzureServiceUnavailable(f"HTTP {exc.code}: {hints.get(exc.code, detail)}") from exc
     except (urllib.error.URLError, TimeoutError) as exc:
-        raise AzureServiceUnavailable(f"request failed ({exc}) -- is the service resumed?") from exc
+        raise AzureServiceUnavailable(f"request failed ({exc}) -- was the service redeployed (./infra/deploy.sh)?") from exc
