@@ -42,3 +42,6 @@ fine_tuning/adapters*/**/*.safetensors
 
 # macOS
 .DS_Store
+
+# Environment for scripts/verify.py
+.venv-verify/

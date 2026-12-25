@@ -36,6 +36,8 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 
 **The deployed version also had** a read-only database user, one allowed client IP, one fixed outgoing IP and keys held in Key Vault (`README.md:520-532`). These were settings in Azure and Atlas. They no longer exist (`docs/AZURE-PLAN.md:613-614`), so a new deployment must set them up again.
 
+**Every pull request** runs the checks in `scripts/verify.py`, including a scan for known key formats. That job can only read the code, holds no keys and deploys nothing (`.github/workflows/verify.yml`). It cannot block a merge until the owner makes it required on GitHub.
+
 ## What could go wrong
 
 | # | Risk | What limits it | Gap |
@@ -49,8 +51,8 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 | 7 | Error text reveals internals | Cut to 300 characters | Database errors go back to the caller (`service/pipeline.py:152-153`) |
 | 8 | Questions end up in logs | The service stores a fingerprint only | The demo logs up to 80 characters of each question (`demo_ui/live_inference.py:158`) |
 | 9 | Data is wiped by a command | — | `atlas_verify_and_load.py --load --force` empties each collection before reloading it (`:79-85`) |
-| 10 | Results are overwritten by accident | Git history | Several scripts write to committed files by default (`CLAUDE.md`) |
-| 11 | A changed package breaks or attacks the setup | The service pins its versions (`service/requirements.txt`) | `requirements.txt` mostly does not |
+| 10 | Results are overwritten by accident | Git history, and a check that fails if a frozen file changes (`scripts/frozen.sha256`) | Several scripts write to committed files by default (`CLAUDE.md`) |
+| 11 | A changed package breaks or attacks the setup | The service pins its versions (`service/requirements.txt`). The checks also verify each package's hash (`requirements-verify.txt`) | `requirements.txt` mostly does not |
 
 ## Risks we accept
 

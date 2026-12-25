@@ -1,0 +1,28 @@
+# What scripts/verify.py needs, and nothing else (no Azure Search, MLX or CodeBLEU).
+# Versions match the environment the published results were checked with.
+#
+# After editing, rebuild the lock file:
+#   uv pip compile requirements-verify.in --universal --python-version 3.12 --generate-hashes -o requirements-verify.txt
+
+pytest==9.1.1
+pymongo==4.17.0
+numpy==2.5.2
+torch==2.13.0 ; sys_platform == "darwin"
+# Linux gets the CPU build; the PyPI one adds about 2 GB of GPU files.
+torch @ https://download.pytorch.org/whl/cpu/torch-2.13.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl ; sys_platform != "darwin"
+transformers==5.15.1
+tokenizers==0.22.2
+safetensors==0.8.0
+huggingface-hub==1.28.0
+faiss-cpu==1.15.0
+# Do not remove or upgrade without running the tests on a Mac. torch and faiss each
+# ship their own OpenMP library there, and without this version Python aborts
+# inside faiss.search ("OMP: Error #15").
+scikit-learn==1.9.0
+scipy==1.18.0
+fastapi==0.141.1
+pydantic==2.13.5
+httpx==0.28.1
+openai==3.19.2
+streamlit==1.62.0
+detect-secrets==1.5.0
