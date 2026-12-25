@@ -3,7 +3,7 @@ alongside execution accuracy for the same three arms -- two small-multiple
 panels sharing categorical x-axis, NOT a dual-axis chart (each metric has
 its own scale, so each gets its own panel; see dataviz non-negotiables).
 
-Reads directly from outputs/codebleu_scores_304.csv (never hardcodes a
+Reads directly from results/current/checks/codebleu_scores_304.csv (never hardcodes a
 number). Same "Academic Ink & Crimson" palette as the other current figures.
 """
 import csv
@@ -11,7 +11,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
-FIGURES = ROOT / "outputs" / "figures"
+FIGURES = ROOT / "results" / "current" / "figures"
 
 INK = "#1B2836"
 MUTED = "#5B6570"
@@ -31,7 +31,7 @@ plt.rcParams.update({
     "figure.facecolor": "white",
 })
 
-with open(ROOT / "outputs" / "codebleu_scores_304.csv", newline="") as f:
+with open(ROOT / "results/current/checks/codebleu_scores_304.csv", newline="") as f:
     rows = {r["Arm"]: r for r in csv.DictReader(f)}
 
 labels = ["Baseline\n(zero-shot)", "RAG\n(K=10, FK)", "Fine-tuned\n(23-db, 1000iter)"]

@@ -22,8 +22,7 @@ def result_file(name: str) -> Path:
     """The result file with this name, in whichever run folder holds it.
 
     A name that does not exist yet gives a path in results/new/."""
-    found = sorted(p for d in ("results", "data", "outputs", "rag/data", "rag/outputs", "fine_tuning/outputs")
-                   for p in (ROOT / d).rglob(name))
+    found = sorted(RESULTS.rglob(name))
     if len(found) > 1:
         raise RuntimeError(f"{name} exists more than once: {[str(p.relative_to(ROOT)) for p in found]}")
     if found:

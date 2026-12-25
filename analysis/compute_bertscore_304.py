@@ -12,9 +12,9 @@ REFERENCE = ROOT / "data/questions/reference_queries.json"
 OUTPUT = Path("/home/claude/metrics_304/bertscore_scores_304.csv")
 
 ARMS = {
-    "Baseline": ROOT / "data/qwen_baseline_mlx_testslice_normalized.json",
-    "RAG (K=10, FK)": ROOT / "rag/data/qwen_rag_mlx_fk_normalized.json",
-    "Fine-tuned (23-db, 1000iter)": ROOT / "data/finetuned_full304_23db_1000iter_normalized.json",
+    "Baseline": ROOT / "results/current/baseline/qwen_baseline_mlx_testslice_normalized.json",
+    "RAG (K=10, FK)": ROOT / "results/current/rag_vote/qwen_rag_mlx_fk_normalized.json",
+    "Fine-tuned (23-db, 1000iter)": ROOT / "results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_normalized.json",
 }
 
 

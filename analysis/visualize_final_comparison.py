@@ -15,9 +15,9 @@ Two figures:
      chart. This is a genuinely DIFFERENT comparison from re-slicing the
      current run down to the old 61 ids: it plots the ORIGINAL 61-case run
      exactly as it was measured at the time (baseline/RAG on the original
-     Colab/HF fp16 stack -- rag/outputs/rag_vs_baseline_scores.csv, the
+     Colab/HF fp16 stack -- results/old/first_61_questions/rag_vs_baseline_scores.csv, the
      pre-MLX file; fine-tuned unchanged, it was always MLX --
-     data/finetuned_execution_results.json) against THIS current 304-case
+     results/old/first_61_questions/finetuned_execution_results.json) against THIS current 304-case
      run (baseline/RAG/fine-tuned all on the unified MLX-LM stack). So the
      left-hand bars are literally the old headline numbers this project
      originally reported; the right-hand bars are today's numbers. Any
@@ -40,7 +40,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-FIGURES = ROOT / "outputs" / "figures"
+FIGURES = ROOT / "results" / "current" / "figures"
 FIGURES.mkdir(parents=True, exist_ok=True)
 
 INK = "#1B2836"
@@ -60,8 +60,8 @@ def read_csv_rows(path):
 
 
 # --- Load real, already-scored CURRENT full-304 numbers (unified MLX-LM) ---
-mlx_rows = {r["Arm"]: r for r in read_csv_rows(ROOT / "rag" / "outputs" / "rag_vs_baseline_scores_mlx.csv")}
-ft23_rows = {r["Arm"]: r for r in read_csv_rows(ROOT / "fine_tuning" / "outputs" / "finetuned_23db_scores.csv")}
+mlx_rows = {r["Arm"]: r for r in read_csv_rows(ROOT / "results/current/rag_vote/rag_vs_baseline_scores_mlx.csv")}
+ft23_rows = {r["Arm"]: r for r in read_csv_rows(ROOT / "results/current/finetuned_1000_steps/finetuned_23db_scores.csv")}
 
 baseline_acc_304 = float(mlx_rows["Qwen-Baseline(test-slice)"]["Accuracy"])
 baseline_n_304 = mlx_rows["Qwen-Baseline(test-slice)"]["Correct"] + "/" + mlx_rows["Qwen-Baseline(test-slice)"]["Total"]
@@ -77,13 +77,13 @@ ft_n_304 = ft23_rows[ft23_key]["Correct"] + "/" + ft23_rows[ft23_key]["Total"]
 # Baseline/RAG: the pre-MLX file (original Colab/HF fp16 stack). Fine-tuned:
 # unchanged -- it was already MLX-LM from day one, so there is no "old stack"
 # version of it to separately load.
-old_rows = {r["Arm"]: r for r in read_csv_rows(ROOT / "rag" / "outputs" / "rag_vs_baseline_scores.csv")}
+old_rows = {r["Arm"]: r for r in read_csv_rows(ROOT / "results/old/first_61_questions/rag_vs_baseline_scores.csv")}
 baseline_acc_61 = float(old_rows["Qwen-Baseline(test-slice)"]["Accuracy"])
 baseline_n61_str = old_rows["Qwen-Baseline(test-slice)"]["Correct"] + "/" + old_rows["Qwen-Baseline(test-slice)"]["Total"]
 rag_acc_61 = float(old_rows["Qwen-RAG"]["Accuracy"])
 rag_n61_str = old_rows["Qwen-RAG"]["Correct"] + "/" + old_rows["Qwen-RAG"]["Total"]
 
-ft_records = json.load(open(ROOT / "data" / "finetuned_execution_results.json"))
+ft_records = json.load(open(ROOT / "results/old/first_61_questions/finetuned_execution_results.json"))
 ft_records = ft_records["results"] if isinstance(ft_records, dict) and "results" in ft_records else ft_records
 ft_c61 = sum(bool(r["execution_accuracy"]) for r in ft_records)
 ft_n61 = len(ft_records)

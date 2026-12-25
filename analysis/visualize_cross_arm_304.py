@@ -44,7 +44,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-FIGURES = ROOT / "outputs" / "figures"
+FIGURES = ROOT / "results" / "current" / "figures"
 FIGURES.mkdir(parents=True, exist_ok=True)
 
 INK = "#1B2836"
@@ -72,9 +72,9 @@ plt.rcParams.update({
 # ---------------------------------------------------------------------------
 # Load real, already-scored data
 # ---------------------------------------------------------------------------
-baseline = json.load(open(ROOT / "rag" / "data" / "qwen_baseline_testslice_execution_results_mlx.json"))
-rag = json.load(open(ROOT / "rag" / "data" / "qwen_rag_execution_results_mlx.json"))
-ft = json.load(open(ROOT / "data" / "finetuned_full304_23db_1000iter_execution_results.json"))
+baseline = json.load(open(ROOT / "results/current/baseline/qwen_baseline_testslice_execution_results_mlx.json"))
+rag = json.load(open(ROOT / "results/comparisons/rag_no_foreign_keys/qwen_rag_execution_results_mlx.json"))
+ft = json.load(open(ROOT / "results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_execution_results.json"))
 ref = json.load(open(ROOT / "data/questions/reference_queries.json"))
 ref_by_id = {str(r["id"]): r for r in ref}
 

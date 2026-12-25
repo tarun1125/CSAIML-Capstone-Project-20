@@ -33,9 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FROZEN_LIST = ROOT / "scripts" / "frozen.sha256"
 
 # "Frozen files" in CLAUDE.md.
-FROZEN_PATHS = [
-    "data", "rag/data", "results", "outputs", "rag/outputs", "fine_tuning/outputs",
-]
+FROZEN_PATHS = ["data", "results"]
 
 # The exact model files the prompts were built with, not "whatever is newest".
 EMBEDDER = "sentence-transformers/all-MiniLM-L6-v2"
@@ -49,60 +47,60 @@ MIN_TESTS = 202
 # Every full-size (304 question) run whose rows were saved:
 #   raw model output, cleaned queries, scored rows, published number correct
 RUNS = {
-    "baseline": ("data/qwen_baseline_mlx_testslice_results.json",
-                 "data/qwen_baseline_mlx_testslice_normalized.json",
-                 "rag/data/qwen_baseline_testslice_execution_results_mlx.json", 15),
-    "fine-tuned": ("data/finetuned_full304_23db_1000iter_results.json",
-                   "data/finetuned_full304_23db_1000iter_normalized.json",
-                   "data/finetuned_full304_23db_1000iter_execution_results.json", 103),
-    "fine-tuned, 200 steps": ("data/finetuned_full304_23db_results.json",
-                              "data/finetuned_full304_23db_normalized.json",
-                              "data/finetuned_full304_23db_execution_results.json", 73),
-    "RAG, no foreign keys": ("rag/data/qwen_rag_mlx_nofk_results.json",
-                             "rag/data/qwen_rag_mlx_nofk_normalized.json",
-                             "rag/data/qwen_rag_execution_results_mlx.json", 141),
-    "RAG, re-scored": ("rag/data/qwen_rag_mlx_fk_results.json",
-                       "rag/data/qwen_rag_mlx_fk_normalized.json",
-                       "rag/data/qwen_rag_fk_k10_execution_results.json", 143),
-    "RAG, closest example": ("rag/data/qwen_rag_mlx_rank1_k10_results.json",
-                             "rag/data/qwen_rag_rank1_k10_normalized.json",
-                             "rag/data/qwen_rag_rank1_k10_execution_results.json", 149),
-    "RAG, hybrid search": ("rag/data/qwen_rag_mlx_azhyb_k10_results.json",
-                           "rag/data/qwen_rag_azhyb_k10_normalized.json",
-                           "rag/data/qwen_rag_azhyb_k10_execution_results.json", 148),
-    "RAG, hybrid + closest": ("rag/data/qwen_rag_mlx_rank1_azhyb_k10_results.json",
-                              "rag/data/qwen_rag_rank1_azhyb_k10_normalized.json",
-                              "rag/data/qwen_rag_rank1_azhyb_k10_execution_results.json", 150),
-    "RAG, reranked K=10": ("rag/data/qwen_rag_mlx_rerankQ_k10_results.json",
-                           "rag/data/qwen_rag_rerankQ_k10_normalized.json",
-                           "rag/data/qwen_rag_rerankQ_k10_execution_results.json", 141),
-    "RAG, K=5": ("rag/data/qwen_rag_mlx_k5_results.json",
-                 "rag/data/qwen_rag_k5_normalized.json",
-                 "rag/data/qwen_rag_k5_execution_results.json", 141),
-    "RAG, reranked K=5": ("rag/data/qwen_rag_mlx_rerankQ_k5_results.json",
-                          "rag/data/qwen_rag_rerankQ_k5_normalized.json",
-                          "rag/data/qwen_rag_rerankQ_k5_execution_results.json", 129),
-    "RAG, reranked with query K=5": ("rag/data/qwen_rag_mlx_rerankQQ_k5_results.json",
-                                     "rag/data/qwen_rag_rerankQQ_k5_normalized.json",
-                                     "rag/data/qwen_rag_rerankQQ_k5_execution_results.json", 131),
-    "fine-tuned, 6 databases": ("data/finetuned_full304_results.json",
-                                "data/finetuned_full304_normalized.json",
-                                "data/finetuned_full304_execution_results.json", 48),
-    "gpt-4o": ("rag/data/aoai_gpt4o_k10_results.json",
-               "rag/data/qwen_rag_aoai_gpt4o_k10_normalized.json",
-               "rag/data/qwen_rag_aoai_gpt4o_k10_execution_results.json", 198),
-    "gpt-4o, closest example": ("rag/data/aoai_gpt4o_rank1_k10_results.json",
-                                "rag/data/qwen_rag_aoai_gpt4o_rank1_k10_normalized.json",
-                                "rag/data/qwen_rag_aoai_gpt4o_rank1_k10_execution_results.json", 212),
+    "baseline": ("results/current/baseline/qwen_baseline_mlx_testslice_results.json",
+                 "results/current/baseline/qwen_baseline_mlx_testslice_normalized.json",
+                 "results/current/baseline/qwen_baseline_testslice_execution_results_mlx.json", 15),
+    "fine-tuned": ("results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_results.json",
+                   "results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_normalized.json",
+                   "results/current/finetuned_1000_steps/finetuned_full304_23db_1000iter_execution_results.json", 103),
+    "fine-tuned, 200 steps": ("results/old/finetuned_200_steps/finetuned_full304_23db_results.json",
+                              "results/old/finetuned_200_steps/finetuned_full304_23db_normalized.json",
+                              "results/old/finetuned_200_steps/finetuned_full304_23db_execution_results.json", 73),
+    "RAG, no foreign keys": ("results/comparisons/rag_no_foreign_keys/qwen_rag_mlx_nofk_results.json",
+                             "results/comparisons/rag_no_foreign_keys/qwen_rag_mlx_nofk_normalized.json",
+                             "results/comparisons/rag_no_foreign_keys/qwen_rag_execution_results_mlx.json", 141),
+    "RAG, re-scored": ("results/current/rag_vote/qwen_rag_mlx_fk_results.json",
+                       "results/current/rag_vote/qwen_rag_mlx_fk_normalized.json",
+                       "results/current/rag_vote/qwen_rag_fk_k10_execution_results.json", 143),
+    "RAG, closest example": ("results/current/rag_closest/qwen_rag_mlx_rank1_k10_results.json",
+                             "results/current/rag_closest/qwen_rag_rank1_k10_normalized.json",
+                             "results/current/rag_closest/qwen_rag_rank1_k10_execution_results.json", 149),
+    "RAG, hybrid search": ("results/comparisons/rag_hybrid_search/qwen_rag_mlx_azhyb_k10_results.json",
+                           "results/comparisons/rag_hybrid_search/qwen_rag_azhyb_k10_normalized.json",
+                           "results/comparisons/rag_hybrid_search/qwen_rag_azhyb_k10_execution_results.json", 148),
+    "RAG, hybrid + closest": ("results/comparisons/rag_hybrid_closest/qwen_rag_mlx_rank1_azhyb_k10_results.json",
+                              "results/comparisons/rag_hybrid_closest/qwen_rag_rank1_azhyb_k10_normalized.json",
+                              "results/comparisons/rag_hybrid_closest/qwen_rag_rank1_azhyb_k10_execution_results.json", 150),
+    "RAG, reranked K=10": ("results/comparisons/rag_reranked_10/qwen_rag_mlx_rerankQ_k10_results.json",
+                           "results/comparisons/rag_reranked_10/qwen_rag_rerankQ_k10_normalized.json",
+                           "results/comparisons/rag_reranked_10/qwen_rag_rerankQ_k10_execution_results.json", 141),
+    "RAG, K=5": ("results/comparisons/rag_5_examples/qwen_rag_mlx_k5_results.json",
+                 "results/comparisons/rag_5_examples/qwen_rag_k5_normalized.json",
+                 "results/comparisons/rag_5_examples/qwen_rag_k5_execution_results.json", 141),
+    "RAG, reranked K=5": ("results/comparisons/rag_reranked_5/qwen_rag_mlx_rerankQ_k5_results.json",
+                          "results/comparisons/rag_reranked_5/qwen_rag_rerankQ_k5_normalized.json",
+                          "results/comparisons/rag_reranked_5/qwen_rag_rerankQ_k5_execution_results.json", 129),
+    "RAG, reranked with query K=5": ("results/comparisons/rag_reranked_with_query_5/qwen_rag_mlx_rerankQQ_k5_results.json",
+                                     "results/comparisons/rag_reranked_with_query_5/qwen_rag_rerankQQ_k5_normalized.json",
+                                     "results/comparisons/rag_reranked_with_query_5/qwen_rag_rerankQQ_k5_execution_results.json", 131),
+    "fine-tuned, 6 databases": ("results/comparisons/finetuned_6_databases/finetuned_full304_results.json",
+                                "results/comparisons/finetuned_6_databases/finetuned_full304_normalized.json",
+                                "results/comparisons/finetuned_6_databases/finetuned_full304_execution_results.json", 48),
+    "gpt-4o": ("results/current/gpt4o_vote/aoai_gpt4o_k10_results.json",
+               "results/current/gpt4o_vote/qwen_rag_aoai_gpt4o_k10_normalized.json",
+               "results/current/gpt4o_vote/qwen_rag_aoai_gpt4o_k10_execution_results.json", 198),
+    "gpt-4o, closest example": ("results/current/gpt4o_closest/aoai_gpt4o_rank1_k10_results.json",
+                                "results/current/gpt4o_closest/qwen_rag_aoai_gpt4o_rank1_k10_normalized.json",
+                                "results/current/gpt4o_closest/qwen_rag_aoai_gpt4o_rank1_k10_execution_results.json", 212),
 }
 
 # The published score tables. 142 has no saved rows (CANONICAL_ARTIFACTS.md, "The
 # RAG case-level caveat"), so it can be read but not recomputed.
 SCORE_TABLES = [
-    ("rag/outputs/rag_vs_baseline_scores_mlx.csv", "Qwen-Baseline(test-slice)", 15),
-    ("rag/outputs/rag_vs_baseline_scores_mlx.csv", "Qwen-RAG", 142),
-    ("rag/outputs/rag_vs_baseline_scores_mlx_nofk.csv", "Qwen-RAG", 141),
-    ("fine_tuning/outputs/finetuned_23db_scores_1000iter.csv", "Fine-tuned(23db-trained-full304)", 103),
+    ("results/current/rag_vote/rag_vs_baseline_scores_mlx.csv", "Qwen-Baseline(test-slice)", 15),
+    ("results/current/rag_vote/rag_vs_baseline_scores_mlx.csv", "Qwen-RAG", 142),
+    ("results/comparisons/rag_no_foreign_keys/rag_vs_baseline_scores_mlx_nofk.csv", "Qwen-RAG", 141),
+    ("results/current/finetuned_1000_steps/finetuned_23db_scores_1000iter.csv", "Fine-tuned(23db-trained-full304)", 103),
 ]
 
 # The same numbers where people read them.
@@ -117,7 +115,7 @@ STATED = [
 
 # Commit 50d08b8 removed the live service address from this file after its
 # manifest was written, so the recorded hash can no longer match.
-EDITED_AFTER_MANIFEST = {"results/azure_smoke.manifest.json"}
+EDITED_AFTER_MANIFEST = {"results/current/hosted_service/azure_smoke.manifest.json"}
 
 
 class Failed(Exception):
@@ -278,7 +276,7 @@ def check_scores():
 
 def check_audit():
     """The false-positive audit still produces the committed file."""
-    published = ROOT / "outputs" / "false_positive_audit.csv"
+    published = ROOT / "results/current/checks/false_positive_audit.csv"
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "audit.csv"
         run = subprocess.run([sys.executable, "-m", "nl2mongo.evaluation.audit_false_positives", "--csv", str(out)],
@@ -319,13 +317,13 @@ def check_retrieval():
         raise Failed(f"could not download {EMBEDDER}: {os.environ['VERIFY_NO_EMBEDDER']}")
     # These scripts write into the repo they belong to, so they run in a temporary copy.
     jobs = {
-        "rag/data/rag_prompts.json": ["nl2mongo.rag.build_prompts", "10"],
-        "rag/data/rag_prompts_rank1_k10.json": ["nl2mongo.rag.build_prompts", "--db-policy", "rank1", "10"],
-        "results/retrieval_eval.json": ["nl2mongo.rag.eval_retrieval", "--with-execution"],
+        "results/current/rag_vote/rag_prompts.json": ["nl2mongo.rag.build_prompts", "10"],
+        "results/current/rag_closest/rag_prompts_rank1_k10.json": ["nl2mongo.rag.build_prompts", "--db-policy", "rank1", "10"],
+        "results/comparisons/retrieval/retrieval_eval.json": ["nl2mongo.rag.eval_retrieval", "--with-execution"],
     }
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / "repo"
-        for path in git("ls-files", "src", "data", "rag/data", "results").splitlines():
+        for path in git("ls-files", "src", "data", "results").splitlines():
             if (ROOT / path).exists():
                 (copy / path).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / path, copy / path)
