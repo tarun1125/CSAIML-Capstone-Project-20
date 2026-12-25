@@ -18,7 +18,7 @@ graph LR
 | Find examples | `src/nl2mongo/rag/retrievers.py:72-99` | Exact search with FAISS, or Azure AI Search |
 | Pick the database | `src/nl2mongo/rag/build_prompts.py:316` | Vote of the 10 examples, or the closest one (`rank1`) |
 | Build the prompt | `src/nl2mongo/rag/build_prompts.py:364` | Examples plus that database's full schema |
-| Generate | `src/nl2mongo/rag/generate_rag_mlx.py`, `src/nl2mongo/rag/aoai_client.py:80` | Local Qwen 1.5B, or gpt-4o |
+| Generate | `src/nl2mongo/rag/generate_rag_mlx.py`, `src/nl2mongo/rag/aoai_client.py:80`, `src/nl2mongo/rag/hosted_client.py` | Local Qwen 1.5B, gpt-4o, or Groq/Gemini (not measured yet) |
 | Normalise | `normalize.py` | Turns Mongo-shell habits into valid Python |
 | Safety check | `src/nl2mongo/evaluation/execute_queries.py:238` | See `docs/SECURITY.md` |
 | Score | `src/nl2mongo/evaluation/execute_queries.py:396` | Compares rows, ignoring order and, as a fallback, column names (`:417-430`) |
@@ -37,7 +37,7 @@ The other two approaches skip retrieval. The baseline sees every schema at once 
 | One software stack (MLX) for all small-model runs | Mixing stacks once reversed the conclusion | `README.md:112-131` |
 | Keep the test set fixed and only add to it | Results stay comparable; no overlap with the examples | `README.md:107-110` |
 | Exact search, not approximate | Only 1,213 examples, so exact is cheap and removes a variable | `docs/AZURE-PLAN.md:217-219` |
-| Benchmark default stays "vote"; the service uses "closest example" | The closest example scored higher (+6, one of them a random tie; 0 lost), but changing the default means regenerating published files. The write-up recommends switching (`docs/FINDING-rank1-vote.md:217`); this is still open | `docs/FINDING-rank1-vote.md:138-142`, `README.md:280-281`, `apps/service/pipeline.py:183` |
+| Benchmark default stays "vote"; the service uses "closest example" | The closest example scored higher (+6, one of them a random tie; 0 lost), but changing the default means regenerating published files. The write-up recommends switching (`docs/FINDING-rank1-vote.md:217`); this is still open | `docs/FINDING-rank1-vote.md:138-142`, `README.md:280-281`, `apps/service/pipeline.py:198` |
 | Keep foreign-key notes in prompts | No measurable effect either way (142 vs 141) | `README.md:171-176` |
 | Fine-tune for 1,000 steps, not 200 | 200 covered under one pass of the larger data: 73 → 103 correct | `README.md:425-439` |
 | Group training schemas so look-alike databases are apart | The model mixed up their field names | `README.md:441-452` |
@@ -50,7 +50,7 @@ The other two approaches skip retrieval. The baseline sees every schema at once 
 ## What not to add
 
 - **Rerankers, hybrid search or vote weighting for accuracy.** The first two were tested and gave no reliable gain. Weighting was only simulated, and was no better than "closest example" (sources in `docs/PRODUCT.md`).
-- **A second copy of prompt, cleaning, safety or scoring code.** Import the existing one (`apps/service/pipeline.py:6-9`).
+- **A second copy of prompt, cleaning, safety or scoring code.** Import the existing one (`apps/service/pipeline.py:6-10`).
 - **Approximate search,** while the example pool is this small.
 - **A tighter scorer without approval.** It would change every published number. Tests record its known gaps on purpose (`README.md:719-725`).
 - **A `.length` rewrite in `normalize.py` for gpt-4o alone.** It would change every approach (`docs/FINDING-azure-generator.md:139-140`).
