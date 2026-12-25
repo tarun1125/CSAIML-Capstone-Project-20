@@ -44,8 +44,8 @@ import math
 import sys
 from collections import Counter, defaultdict
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
-PROMPTS = REPO_ROOT / "rag" / "data" / "rag_prompts.json"
+from nl2mongo.paths import result_file  # noqa: E402
+PROMPTS = result_file("rag_prompts.json")
 
 
 def unweighted_vote(dbs, sims):

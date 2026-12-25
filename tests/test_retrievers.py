@@ -10,11 +10,9 @@
 #
 #   python -m pytest tests/ -q
 
-from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # IMPORT ORDER: build_prompts pulls in embed_utils (torch) before anything
 # constructs a FaissRetriever (faiss). See rag/build_prompts.py.

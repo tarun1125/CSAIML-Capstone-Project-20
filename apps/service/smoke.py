@@ -35,8 +35,8 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 from nl2mongo.atlas_env import load_env_file  # noqa: E402
 from nl2mongo.evaluation.execute_queries import results_match  # noqa: E402  the benchmark's comparison
 from nl2mongo.run_manifest import write_manifest  # noqa: E402
+from nl2mongo.paths import QUESTIONS, result_file  # noqa: E402
 
-RESULTS = REPO_ROOT / "results"
 
 
 def az(*args) -> str:
@@ -76,8 +76,8 @@ def pct(values, p):
 
 
 def smoke(t: dict, n: int, spacing: float) -> None:
-    cases = json.loads((REPO_ROOT / "rag" / "data" / "rag_test.json").read_text(encoding="utf-8"))[:n]
-    gold = {str(r["id"]): r for r in json.loads((REPO_ROOT / "data" / "gold_results.json").read_text())
+    cases = json.loads((QUESTIONS / "rag_test.json").read_text(encoding="utf-8"))[:n]
+    gold = {str(r["id"]): r for r in json.loads((QUESTIONS / "gold_results.json").read_text())
             if r.get("status") == "PASS"}
     rows = []
     for i, case in enumerate(cases, 1):
@@ -120,7 +120,7 @@ def smoke(t: dict, n: int, spacing: float) -> None:
         "completion_tokens": sum((r.get("tokens") or {}).get("completion_tokens") or 0 for r in ok),
     }
     print(json.dumps(summary, indent=2))
-    out = RESULTS / "azure_smoke.json"
+    out = result_file("azure_smoke.json")
     out.write_text(json.dumps({"summary": summary, "cases": rows}, indent=2), encoding="utf-8")
     write_manifest(out, script=__file__, stage="Phase 6 smoke benchmark (live endpoint)",
                    url=t["url"], revision=t["revision"], image=t["image"], settings=t["env_settings"],
@@ -146,7 +146,7 @@ def cold(t: dict, runs: int, poll_s: float, max_wait_s: float) -> None:
         print(f"cold run {i}: {wall:.1f}s end to end (server pipeline {r['latency_ms']['total']/1000:.1f}s; "
               f"waited {waited:.0f}s for zero replicas)", flush=True)
     warm_wall, _ = ask(t, "How many singers do we have?")
-    out = RESULTS / "azure_cold_start.json"
+    out = result_file("azure_cold_start.json")
     payload = {"runs": results, "warm_follow_up_s": round(warm_wall, 2),
                "cold_s": {"min": min(r["client_s"] for r in results), "max": max(r["client_s"] for r in results),
                           "median": statistics.median(r["client_s"] for r in results)}}

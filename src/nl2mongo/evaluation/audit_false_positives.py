@@ -51,7 +51,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import QUESTIONS, result_file  # noqa: E402
 from nl2mongo.evaluation.execute_queries import (  # noqa: E402  reuse the REAL scorer, don't reimplement it
     _canonical,
     _strip_null_id,
@@ -65,9 +65,9 @@ from nl2mongo.evaluation.execute_queries import (  # noqa: E402  reuse the REAL 
 # ---------------------------------------------------------------------------
 
 ARMS = {
-    "baseline": REPO_ROOT / "rag/data/qwen_baseline_testslice_execution_results_mlx.json",
-    "rag": REPO_ROOT / "rag/data/qwen_rag_execution_results_mlx.json",
-    "finetuned": REPO_ROOT / "data/finetuned_full304_23db_1000iter_execution_results.json",
+    "baseline": result_file("qwen_baseline_testslice_execution_results_mlx.json"),
+    "rag": result_file("qwen_rag_execution_results_mlx.json"),
+    "finetuned": result_file("finetuned_full304_23db_1000iter_execution_results.json"),
 }
 
 # ---------------------------------------------------------------------------
@@ -344,13 +344,13 @@ def false_negative_reason(pred, gold) -> str | None:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--csv", type=Path, default=REPO_ROOT / "outputs/false_positive_audit.csv")
+    ap.add_argument("--csv", type=Path, default=result_file("false_positive_audit.csv"))
     args = ap.parse_args()
 
     gold = {str(r["id"]): r for r in json.loads(
-        (REPO_ROOT / "data/gold_results.json").read_text(encoding="utf-8"))}
+        (QUESTIONS / "gold_results.json").read_text(encoding="utf-8"))}
     ref = {str(r["id"]): r for r in json.loads(
-        (REPO_ROOT / "data/reference_queries.json").read_text(encoding="utf-8"))}
+        (QUESTIONS / "reference_queries.json").read_text(encoding="utf-8"))}
 
     # --- gold health first: a false positive caused by broken gold is a
     # --- different problem from one caused by a permissive comparison.

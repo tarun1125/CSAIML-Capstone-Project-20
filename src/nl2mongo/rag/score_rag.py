@@ -50,7 +50,7 @@ import json
 import sys
 from pathlib import Path
 
-from nl2mongo.paths import ROOT  # noqa: E402
+from nl2mongo.paths import QUESTIONS, result_file  # noqa: E402
 from nl2mongo.evaluation.execute_queries import connect, run_model  # noqa: E402  reuse, don't reimplement
 
 TOP_K_ARG = sys.argv[1] if len(sys.argv) > 1 else None
@@ -61,20 +61,17 @@ RUN_MARKER = "_mlx" if (BASELINE_FILE_ARG or RAG_NORMALIZED_FILE_ARG) else ""
 
 
 def main():
-    data_dir = ROOT / "data"          # shared with baseline -- unchanged, stays at top level
-    rag_data_dir = ROOT / "rag" / "data"  # RAG-specific artifacts
-    rag_data_dir.mkdir(parents=True, exist_ok=True)
     print(f"[score_rag] K arg={TOP_K_ARG!r} -> file suffix={SUFFIX!r} "
           f"(empty suffix = the original K=10 filenames); "
           f"baseline override={BASELINE_FILE_ARG!r}, rag-normalized override={RAG_NORMALIZED_FILE_ARG!r}, "
           f"run marker={RUN_MARKER!r}")
 
-    test_cases = json.loads((rag_data_dir / "rag_test.json").read_text(encoding="utf-8"))
+    test_cases = json.loads((QUESTIONS / "rag_test.json").read_text(encoding="utf-8"))
     test_ids = {str(c["id"]) for c in test_cases}
     print(f"[score_rag] scoring against {len(test_ids)} held-out test ids: {sorted(test_ids)}")
 
-    rag_normalized_file = Path(RAG_NORMALIZED_FILE_ARG) if RAG_NORMALIZED_FILE_ARG else rag_data_dir / f"qwen_rag_normalized{SUFFIX}.json"
-    rag_prompts_file = rag_data_dir / f"rag_prompts{SUFFIX}.json"
+    rag_normalized_file = Path(RAG_NORMALIZED_FILE_ARG) if RAG_NORMALIZED_FILE_ARG else result_file(f"qwen_rag_normalized{SUFFIX}.json")
+    rag_prompts_file = result_file(f"rag_prompts{SUFFIX}.json")
     if not rag_normalized_file.exists():
         raise RuntimeError(
             f"{rag_normalized_file} not found. Run, in order: "
@@ -90,19 +87,19 @@ def main():
     # BASELINE_FILE_ARG is given -- a file that's already exactly this
     # test slice (e.g. generate_baseline_mlx.py's output), in which case
     # the "slice" below is a no-op filter that just confirms full coverage.
-    baseline_source = Path(BASELINE_FILE_ARG) if BASELINE_FILE_ARG else data_dir / "qwen_normalized.json"
+    baseline_source = Path(BASELINE_FILE_ARG) if BASELINE_FILE_ARG else result_file("qwen_normalized.json")
     baseline_all = json.loads(baseline_source.read_text(encoding="utf-8"))
     baseline_slice = [c for c in baseline_all if str(c["id"]) in test_ids]
     if len(baseline_slice) != len(test_ids):
         missing = test_ids - {str(c["id"]) for c in baseline_slice}
         print(f"[score_rag] WARNING: {len(missing)} test id(s) not found in "
               f"{baseline_source.name}: {sorted(missing)}")
-    baseline_slice_file = rag_data_dir / f"qwen_baseline_testslice_normalized{RUN_MARKER}.json"
+    baseline_slice_file = result_file(f"qwen_baseline_testslice_normalized{RUN_MARKER}.json")
     baseline_slice_file.write_text(json.dumps(baseline_slice, indent=2), encoding="utf-8")
     print(f"[score_rag] sliced baseline: {len(baseline_slice)}/{len(baseline_all)} "
           f"predictions kept (source: {baseline_source.name}) -> {baseline_slice_file}")
 
-    gold_raw = json.loads((data_dir / "gold_results.json").read_text(encoding="utf-8"))
+    gold_raw = json.loads((QUESTIONS / "gold_results.json").read_text(encoding="utf-8"))
     gold_results = {str(r["id"]): r for r in gold_raw if r.get("status") == "PASS"}
     print(f"[score_rag] loaded {len(gold_results)}/{len(gold_raw)} usable gold results")
 
@@ -115,7 +112,7 @@ def main():
     print("=" * 80)
     baseline_results = run_model(
         client, "Qwen-Baseline(test-slice)",
-        baseline_slice_file, rag_data_dir / f"qwen_baseline_testslice_execution_results{RUN_MARKER}.json",
+        baseline_slice_file, result_file(f"qwen_baseline_testslice_execution_results{RUN_MARKER}.json"),
         gold_results,
     )
 
@@ -124,7 +121,7 @@ def main():
     print("=" * 80)
     rag_results = run_model(
         client, "Qwen-RAG",
-        rag_normalized_file, rag_data_dir / f"qwen_rag_execution_results{SUFFIX}{RUN_MARKER}.json",
+        rag_normalized_file, result_file(f"qwen_rag_execution_results{SUFFIX}{RUN_MARKER}.json"),
         gold_results,
     )
 
@@ -164,7 +161,7 @@ def main():
     print(f"\n  NOTE: n={n_test} -- worst-case standard error at p~=0.5 is ~{se_pct:.0f} points, "
           f"so treat this as a directional signal, not a precise measurement.")
 
-    summary_path = ROOT / "rag" / "outputs" / f"rag_vs_baseline_scores{SUFFIX}{RUN_MARKER}.csv"
+    summary_path = result_file(f"rag_vs_baseline_scores{SUFFIX}{RUN_MARKER}.csv")
     summary_path.parent.mkdir(exist_ok=True)
     with summary_path.open("w", encoding="utf-8") as f:
         f.write("Arm,Correct,Total,Accuracy\n")

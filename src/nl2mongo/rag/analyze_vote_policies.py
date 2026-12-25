@@ -83,7 +83,7 @@ import math
 import random
 import sys
 from collections import Counter, defaultdict
-from nl2mongo.paths import ROOT as REPO_ROOT
+from nl2mongo.paths import result_file
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("rag.analyze_vote_policies")
@@ -200,7 +200,7 @@ def bootstrap_delta(rows, pol_a, pol_b) -> tuple:
 
 def main():
     fname = sys.argv[1] if len(sys.argv) > 1 else "rag_prompts.json"
-    path = REPO_ROOT / "rag" / "data" / fname
+    path = result_file(fname)
     rows = json.loads(path.read_text(encoding="utf-8"))
     n = len(rows)
     K = len(rows[0]["retrieved_neighbor_databases"])

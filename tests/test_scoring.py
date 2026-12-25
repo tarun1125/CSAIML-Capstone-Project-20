@@ -14,11 +14,9 @@
 #
 #   python -m pytest tests/ -q
 
-from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
 
 from nl2mongo.evaluation.execute_queries import (  # noqa: E402
     check_query_is_safe,

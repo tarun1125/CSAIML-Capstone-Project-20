@@ -28,19 +28,16 @@ import logging
 from nl2mongo.rag.embed_utils import embed
 
 import faiss  # noqa: E402  MUST come after embed_utils -- see above
-from nl2mongo.paths import ROOT
+from nl2mongo.paths import QUESTIONS, RETRIEVAL
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("rag.build_retrieval_index")
 
 
 def main():
-    root = ROOT
-    rag_dir = root / "rag"
-    rag_data_dir = rag_dir / "data"
-    rag_data_dir.mkdir(parents=True, exist_ok=True)
+    RETRIEVAL.mkdir(parents=True, exist_ok=True)
 
-    pool_file = rag_data_dir / "rag_fewshot_pool.json"
+    pool_file = QUESTIONS / "rag_fewshot_pool.json"
     pool = json.loads(pool_file.read_text(encoding="utf-8"))
     log.info("Loaded %d few-shot pool cases from %s", len(pool), pool_file)
 
@@ -52,7 +49,7 @@ def main():
     index.add(vecs)
     log.info("Built FAISS IndexFlatIP, ntotal=%d, dim=%d", index.ntotal, vecs.shape[1])
 
-    index_path = rag_data_dir / "fewshot.index"
+    index_path = RETRIEVAL / "fewshot.index"
     faiss.write_index(index, str(index_path))
 
     # Metadata is aligned by row position to the FAISS index (row i in the
@@ -69,7 +66,7 @@ def main():
         }
         for c in pool
     ]
-    metadata_path = rag_data_dir / "fewshot_metadata.json"
+    metadata_path = RETRIEVAL / "fewshot_metadata.json"
     metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
     log.info("Saved FAISS index -> %s", index_path)

@@ -75,7 +75,7 @@ plt.rcParams.update({
 baseline = json.load(open(ROOT / "rag" / "data" / "qwen_baseline_testslice_execution_results_mlx.json"))
 rag = json.load(open(ROOT / "rag" / "data" / "qwen_rag_execution_results_mlx.json"))
 ft = json.load(open(ROOT / "data" / "finetuned_full304_23db_1000iter_execution_results.json"))
-ref = json.load(open(ROOT / "data" / "reference_queries.json"))
+ref = json.load(open(ROOT / "data/questions/reference_queries.json"))
 ref_by_id = {str(r["id"]): r for r in ref}
 
 for name, records in [("baseline", baseline), ("RAG", rag), ("fine-tuned", ft)]:

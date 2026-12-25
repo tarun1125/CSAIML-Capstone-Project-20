@@ -36,7 +36,7 @@ from pathlib import Path
 
 from mlx_lm import generate, load
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import ROOT as REPO_ROOT, TRAINING, result_file  # noqa: E402
 ROOT = REPO_ROOT / "fine_tuning"  # configs, logs, adapters, training data
 from nl2mongo.fine_tuning.prepare_data import SYSTEM_PROMPT  # noqa: E402
 from nl2mongo.fine_tuning.generation_utils import STOP_MARKERS, clean  # noqa: E402  (reuse, don't re-derive)
@@ -52,11 +52,11 @@ def main():
     parser.add_argument("--adapter-path", default=str(ROOT / "adapters"), help="Path to the trained LoRA adapter")
     parser.add_argument("--max-tokens", type=int, default=300)
     parser.add_argument(
-        "--holdout-path", default=str(ROOT / "data" / "holdout_eval_cases.json"),
+        "--holdout-path", default=str(TRAINING / "6_databases" / "holdout_eval_cases.json"),
         help="61-case holdout set (never used for training)",
     )
     parser.add_argument(
-        "--output", default=str(REPO_ROOT / "data" / "finetuned_results.json"),
+        "--output", default=str(result_file("finetuned_results.json")),
         help="Where to write results, in the same shape as data/qwen2.5-coder_results.json",
     )
     args = parser.parse_args()

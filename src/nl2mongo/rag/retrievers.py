@@ -24,15 +24,14 @@ from pathlib import Path
 from typing import Protocol
 
 import numpy as np
-from nl2mongo.paths import ROOT as REPO_ROOT
+from nl2mongo.paths import RETRIEVAL, ROOT as REPO_ROOT
 
 # The Azure SDK logs every HTTP request and response at INFO, which buries the
 # per-case log lines of build_prompts.py / eval_retriever.py. Keys are redacted
 # either way; this is about noise, not secrecy.
 logging.getLogger("azure.core.pipeline.policies.http_logging_policy").setLevel(logging.WARNING)
 
-RAG_DATA = REPO_ROOT / "rag" / "data"
-DEFAULT_FAISS_INDEX = RAG_DATA / "fewshot.index"
+DEFAULT_FAISS_INDEX = RETRIEVAL / "fewshot.index"
 AZURE_ENV_FILE = REPO_ROOT / "azure.env"
 
 # Shared with rag/azure_index.py, so the index and its reader cannot disagree.

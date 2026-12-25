@@ -29,7 +29,7 @@ from datetime import datetime
 
 from mlx_lm import generate, load
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import ROOT as REPO_ROOT, TRAINING  # noqa: E402
 ROOT = REPO_ROOT / "fine_tuning"  # configs, logs, adapters, training data
 from nl2mongo.fine_tuning.prepare_data import SYSTEM_PROMPT  # noqa: E402
 
@@ -60,7 +60,7 @@ def main():
     parser.add_argument("--max-tokens", type=int, default=300)
     args = parser.parse_args()
 
-    holdout_path = ROOT / "data" / "holdout_eval_cases.json"
+    holdout_path = TRAINING / "6_databases" / "holdout_eval_cases.json"
     all_holdout = json.loads(holdout_path.read_text(encoding="utf-8"))
     cases = all_holdout[: args.n]
     log.info("Spot-checking %d of %d held-out cases against adapter at %s", len(cases), len(all_holdout), args.adapter_path)

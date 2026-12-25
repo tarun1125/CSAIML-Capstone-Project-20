@@ -35,7 +35,6 @@ FROZEN_LIST = ROOT / "scripts" / "frozen.sha256"
 # "Frozen files" in CLAUDE.md.
 FROZEN_PATHS = [
     "data", "rag/data", "results", "outputs", "rag/outputs", "fine_tuning/outputs",
-    "fine_tuning/data", "fine_tuning/data_23db", "rag/schema_cards.json",
 ]
 
 # The exact model files the prompts were built with, not "whatever is newest".
@@ -186,6 +185,7 @@ def check_tests():
 
 def check_frozen():
     """Published results, reference answers and test questions are unchanged."""
+    from nl2mongo.paths import current_path
     expected = dict(reversed(line.split("  ", 1)) for line in FROZEN_LIST.read_text().splitlines())
     problems = []
     for path, digest in expected.items():
@@ -200,10 +200,12 @@ def check_frozen():
     manifests, hashed = git("ls-files", "*.manifest.json").splitlines(), 0
     for path in manifests:
         record = load(path)
+        # Run records keep the path they were written with; follow the file to its place today.
+        made = current_path(record["results_file"])
         if path in EDITED_AFTER_MANIFEST:
             continue
-        if sha256(ROOT / record["results_file"]) != record["results_sha256"]:
-            problems.append(f"{path} does not match {record['results_file']}")
+        if sha256(ROOT / made) != record["results_sha256"]:
+            problems.append(f"{path} does not match {made}")
         hashed += 1
     fail_if(problems, "results differ from the record made when they were produced")
     return f"{len(expected)} files unchanged, {hashed} run records match"
@@ -213,15 +215,15 @@ def check_scores():
     """Rebuild every published score from saved model output and saved rows."""
     from nl2mongo.evaluation.execute_queries import check_query_is_safe, results_match
 
-    gold = {str(r["id"]): r["result"] for r in load("data/gold_results.json")}
-    test_ids = {str(c["id"]) for c in load("rag/data/rag_test.json")}
-    pool_ids = {str(c["id"]) for c in load("rag/data/rag_fewshot_pool.json")}
+    gold = {str(r["id"]): r["result"] for r in load("data/questions/gold_results.json")}
+    test_ids = {str(c["id"]) for c in load("data/questions/rag_test.json")}
+    pool_ids = {str(c["id"]) for c in load("data/questions/rag_fewshot_pool.json")}
     problems = []
     if (len(test_ids), len(pool_ids), len(test_ids & pool_ids)) != (304, 1213, 0):
         problems.append(f"split is {len(test_ids)} test / {len(pool_ids)} examples / "
                         f"{len(test_ids & pool_ids)} shared; expected 304 / 1213 / 0")
     problems += [f"reference answer {r['id']} is rejected by the safety check"
-                 for r in load("data/reference_queries.json")
+                 for r in load("data/questions/reference_queries.json")
                  if not check_query_is_safe(r["normalized_query"])[0]]
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -291,7 +293,9 @@ def check_audit():
 
 
 def differences(new, old, where=""):
-    """Exact, except numbers may move by 0.00001: processors round differently."""
+    """Exact, except that numbers may move by 0.00001 (processors round differently)
+    and a saved path may be the old place of a file that has moved."""
+    from nl2mongo.paths import current_path
     if isinstance(old, dict) and isinstance(new, dict):
         if set(old) != set(new):
             return [f"{where}: fields differ {sorted(set(old) ^ set(new))[:3]}"]
@@ -302,7 +306,7 @@ def differences(new, old, where=""):
         return [d for i, (n, o) in enumerate(zip(new, old)) for d in differences(n, o, f"{where}/{i}")]
     if isinstance(old, float) and isinstance(new, (int, float)):
         return [] if new == old or abs(new - old) <= 1e-5 else [f"{where}: {new}, saved {old}"]
-    if new == old:
+    if new == old or (isinstance(old, str) and new == current_path(old)):
         return []
     new, old = str(new), str(old)
     at = max(len(os.path.commonprefix([new, old])) - 20, 0)  # show where they part, not how they start
@@ -321,12 +325,12 @@ def check_retrieval():
     }
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / "repo"
-        for path in git("ls-files", "*.py", "rag/data", "rag/schema_cards.json").splitlines():
+        for path in git("ls-files", "src", "data", "rag/data", "results").splitlines():
             if (ROOT / path).exists():
                 (copy / path).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / path, copy / path)
         for path in jobs:
-            (copy / path).unlink(missing_ok=True)
+            (copy / path).write_text("")  # emptied, so a script that writes nothing cannot pass
         env = os.environ | {"OMP_NUM_THREADS": "2", "PYTHONPATH": str(copy / "src")}
         running = {path: subprocess.Popen([sys.executable, str(ROOT / "scripts/verify.py"), "--run-script", *cmd],
                                           cwd=copy, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

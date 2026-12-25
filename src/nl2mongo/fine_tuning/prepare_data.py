@@ -38,7 +38,7 @@ import logging
 from collections import Counter
 
 from sklearn.model_selection import train_test_split
-from nl2mongo.paths import ROOT
+from nl2mongo.paths import QUESTIONS, ROOT, TRAINING
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("fine_tuning.prepare_data")
@@ -120,9 +120,9 @@ def to_example(case: dict) -> dict:
 def main():
     repo_root = ROOT
     root = repo_root / "fine_tuning"
-    pool_path = repo_root / "rag" / "data" / "rag_fewshot_pool.json"
-    test_path = repo_root / "rag" / "data" / "rag_test.json"
-    out_dir = root / "data"
+    pool_path = QUESTIONS / "rag_fewshot_pool.json"
+    test_path = QUESTIONS / "rag_test.json"
+    out_dir = TRAINING / "6_databases"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     pool = json.loads(pool_path.read_text(encoding="utf-8"))

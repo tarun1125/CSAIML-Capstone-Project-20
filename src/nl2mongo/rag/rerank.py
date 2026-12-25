@@ -58,9 +58,8 @@ from nl2mongo.rag.embed_utils import embed  # noqa: E402
 # constructed -- still strictly after torch above.
 from nl2mongo.rag.retrievers import FaissRetriever  # noqa: E402
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
-RAG_DATA = REPO_ROOT / "rag" / "data"
-CACHE_PATH = RAG_DATA / "rerank_scores.json"
+from nl2mongo.paths import QUESTIONS, RETRIEVAL, result_file  # noqa: E402
+CACHE_PATH = result_file("rerank_scores.json")
 
 CROSS_ENCODER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 DEFAULT_TOP_N = 50
@@ -162,8 +161,8 @@ def build_candidates(top_n: int = DEFAULT_TOP_N, retriever=None) -> tuple[list[d
     to get ranking metrics for the Azure arms from this same code path."""
     if retriever is None:
         retriever = FaissRetriever()
-    test_cases = json.loads((RAG_DATA / "rag_test.json").read_text(encoding="utf-8"))
-    metadata = json.loads((RAG_DATA / "fewshot_metadata.json").read_text(encoding="utf-8"))
+    test_cases = json.loads((QUESTIONS / "rag_test.json").read_text(encoding="utf-8"))
+    metadata = json.loads((RETRIEVAL / "fewshot_metadata.json").read_text(encoding="utf-8"))
     log.info("retriever=%s, %d test cases, top_n=%d", retriever.describe(), len(test_cases), top_n)
 
     rows, sims = [], []

@@ -21,12 +21,10 @@ import json
 import subprocess
 import sys
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import QUESTIONS, result_file  # noqa: E402
 
 from nl2mongo.evaluation.execute_queries import connect, run_model  # noqa: E402  reuse, don't reimplement
 
-RAG_DATA = REPO_ROOT / "rag" / "data"
-DATA = REPO_ROOT / "data"
 
 # label -> raw generations file. The K=10 bi-encoder arm is deliberately absent:
 # its FK-on case-level results already exist as
@@ -62,7 +60,7 @@ def main():
     if unknown:
         raise SystemExit(f"unknown arm(s) {unknown}; known: {list(ARMS)}")
 
-    gold_raw = json.loads((DATA / "gold_results.json").read_text(encoding="utf-8"))
+    gold_raw = json.loads((QUESTIONS / "gold_results.json").read_text(encoding="utf-8"))
     gold_results = {str(r["id"]): r for r in gold_raw if r.get("status") == "PASS"}
     print(f"[score_rerank_arms] {len(gold_results)}/{len(gold_raw)} usable gold results")
 
@@ -70,7 +68,7 @@ def main():
     summary = {}
 
     for arm in wanted:
-        raw = RAG_DATA / ARMS[arm]
+        raw = result_file(ARMS[arm])
         if not raw.exists():
             print(f"[score_rerank_arms] SKIP {arm}: {raw.name} not generated yet")
             continue
@@ -84,14 +82,14 @@ def main():
             print(f"[score_rerank_arms] SKIP {arm}: {n_raw}/304 cases generated so far")
             continue
 
-        normalized = RAG_DATA / f"qwen_rag_{arm}_normalized.json"
+        normalized = result_file(f"qwen_rag_{arm}_normalized.json")
         print(f"\n[score_rerank_arms] normalize {raw.name} -> {normalized.name}")
         subprocess.run(
-            [sys.executable, str(REPO_ROOT / "normalize.py"), str(raw), str(normalized)],
+            [sys.executable, "-m", "nl2mongo.normalize", str(raw), str(normalized)],
             check=True, capture_output=True,
         )
 
-        out = RAG_DATA / f"qwen_rag_{arm}_execution_results.json"
+        out = result_file(f"qwen_rag_{arm}_execution_results.json")
         print(f"[score_rerank_arms] executing arm {arm} against Atlas...")
         results = run_model(client, f"Qwen-RAG[{arm}]", normalized, out, gold_results)
         correct = sum(r.get("execution_accuracy") is True for r in results)

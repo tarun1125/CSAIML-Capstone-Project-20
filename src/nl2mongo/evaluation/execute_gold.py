@@ -2,14 +2,12 @@
 import json
 
 from nl2mongo.evaluation.execute_queries import connect, safe_eval_query, is_empty, materialize_result, to_json_safe
-from nl2mongo.paths import ROOT
+from nl2mongo.paths import QUESTIONS
 
 
 def main():
-    project_root = ROOT
-    data_dir = project_root / "data"
-    input_file = data_dir / "reference_queries.json"
-    output_file = data_dir / "gold_results.json"
+    input_file = QUESTIONS / "reference_queries.json"
+    output_file = QUESTIONS / "gold_results.json"
 
     with input_file.open(encoding="utf-8") as f:
         cases = json.load(f)

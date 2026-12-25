@@ -37,7 +37,7 @@ from pathlib import Path
 
 from mlx_lm import generate, load
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import QUESTIONS, ROOT as REPO_ROOT, TRAINING, result_file  # noqa: E402
 ROOT = REPO_ROOT / "fine_tuning"  # configs, logs, adapters, training data
 from nl2mongo.fine_tuning.generation_utils import STOP_MARKERS, clean  # noqa: E402  reuse, don't re-derive
 
@@ -89,10 +89,10 @@ def load_batch_prompts(manifest_path: Path) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adapter-path", default=str(ROOT / "adapters_23db"), help="Path to the 23-db-trained LoRA adapter")
-    parser.add_argument("--test-path", default=str(REPO_ROOT / "rag" / "data" / "rag_test.json"))
-    parser.add_argument("--manifest-path", default=str(ROOT / "data_23db" / "split_manifest.json"),
+    parser.add_argument("--test-path", default=str(QUESTIONS / "rag_test.json"))
+    parser.add_argument("--manifest-path", default=str(TRAINING / "23_databases" / "split_manifest.json"),
                          help="Written by prepare_data_23db.py -- source of the exact trained batch prompts")
-    parser.add_argument("--output", default=str(REPO_ROOT / "data" / "finetuned_full304_23db_results.json"))
+    parser.add_argument("--output", default=str(result_file("finetuned_full304_23db_results.json")))
     parser.add_argument("--max-tokens", type=int, default=300)
     args = parser.parse_args()
 

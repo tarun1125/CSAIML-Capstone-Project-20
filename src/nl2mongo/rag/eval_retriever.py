@@ -45,11 +45,10 @@ from nl2mongo.rag.eval_retrieval import grade_ranking  # noqa: E402
 from nl2mongo.rag.metrics_retrieval import summarize  # noqa: E402
 from nl2mongo.rag.retrievers import RETRIEVERS, FaissRetriever, make_retriever  # noqa: E402
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import ROOT as REPO_ROOT, result_file  # noqa: E402
 from nl2mongo.run_manifest import write_manifest  # noqa: E402
 
-RESULTS_DIR = REPO_ROOT / "results"
-PUBLISHED = RESULTS_DIR / "retrieval_eval.json"
+PUBLISHED = result_file("retrieval_eval.json")
 PARITY_K = 10
 
 log = logging.getLogger("rag.eval_retriever")
@@ -181,8 +180,7 @@ def main():
                  gate["n_diff_set"], gate["n_mismatch_explained_by_tie"],
                  gate["mean_top10_overlap"], gate["k"])
 
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out = RESULTS_DIR / f"retrieval_eval_{args.retriever}.json"
+    out = result_file(f"retrieval_eval_{args.retriever}.json")
     out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     write_manifest(out, script=__file__, stage="retrieval evaluation / one retriever",
                    **retriever.describe(), top_n=args.top_n, n_cases=len(test_cases))

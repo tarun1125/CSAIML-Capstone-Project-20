@@ -8,24 +8,21 @@ atlas-credentials.env
 azure.env
 *.env
 
-# Not needed at serve time. rag/schema_cards.json covers every database, so
-# the raw dumps under database/ can stay out (rag/schema_cards.py falls back).
+# Not needed at serve time. data/retrieval/schema_cards.json covers every database, so
+# the raw dumps under database/ can stay out (nl2mongo.rag.schema_cards falls back).
 .git/
 .venv/
 __pycache__/
 *.pyc
 _to_delete/
 database/
-data/
-# The adapters and training data stay out; clean() is imported from here.
-fine_tuning/*
-!fine_tuning/generation_utils.py
+# The service needs only the example index and the schema cards.
+data/*
+!data/retrieval/
+# Training configs, logs and adapters.
+fine_tuning/
 outputs/
-# rag/data holds ~50 MB of experiment results; the service needs two files.
-rag/data/*
-!rag/data/fewshot_metadata.json
-!rag/data/fewshot.index
-rag/outputs/
+rag/
 tests/
 infra/
 apps/demo/

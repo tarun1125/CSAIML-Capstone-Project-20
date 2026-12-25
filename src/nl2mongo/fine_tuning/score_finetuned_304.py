@@ -29,14 +29,14 @@ import argparse
 import json
 from pathlib import Path
 
-from nl2mongo.paths import ROOT  # noqa: E402
+from nl2mongo.paths import QUESTIONS, result_file  # noqa: E402
 from nl2mongo.evaluation.execute_queries import connect, run_model  # noqa: E402  reuse, don't reimplement
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--normalized-path", default=str(ROOT / "data" / "finetuned_full304_normalized.json"))
-    parser.add_argument("--output", default=str(ROOT / "data" / "finetuned_full304_execution_results.json"))
+    parser.add_argument("--normalized-path", default=str(result_file("finetuned_full304_normalized.json")))
+    parser.add_argument("--output", default=str(result_file("finetuned_full304_execution_results.json")))
     args = parser.parse_args()
 
     normalized_path = Path(args.normalized_path)
@@ -53,7 +53,7 @@ def main():
     print(f"[score_finetuned_304] loaded {len(normalized)} predictions from {normalized_path} "
           f"({n_in_scope} in-scope, {len(normalized) - n_in_scope} generalization-test)")
 
-    gold_file = ROOT / "data" / "gold_results.json"
+    gold_file = QUESTIONS / "gold_results.json"
     if not gold_file.exists():
         raise RuntimeError(
             "data/gold_results.json not found. Run evaluation/execute_gold.py first."
@@ -91,7 +91,7 @@ def main():
     print(f"  All 304 pooled (reference only -- DO NOT quote this alone, see module docstring):"
           f"  {all_c}/{all_t} ({all_p:.1f}%)")
 
-    summary_path = ROOT / "fine_tuning" / "outputs" / "finetuned_304_scores.csv"
+    summary_path = result_file("finetuned_304_scores.csv")
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     with summary_path.open("w", encoding="utf-8") as f:
         f.write("Split,Correct,Total,Accuracy\n")

@@ -63,7 +63,7 @@ from pathlib import Path
 from mlx_lm import load
 from mlx_lm.sample_utils import make_sampler
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import ROOT as REPO_ROOT, current_path, result_file  # noqa: E402
 from nl2mongo.fine_tuning.generation_utils import (  # noqa: E402  (reuse, don't re-derive)
     STOP_MARKERS,
     confidence_fields,
@@ -93,7 +93,7 @@ def load_checkpoint(output_path: Path, prompts_rel: str) -> dict:
     except (json.JSONDecodeError, KeyError):
         log.warning("Could not read existing %s as a valid checkpoint -- starting fresh.", output_path)
         return {}
-    sources = {r.get("prompts_file") for r in existing}
+    sources = {current_path(p) if (p := r.get("prompts_file")) else None for r in existing}
     if sources - {None} and sources != {prompts_rel}:
         raise SystemExit(
             f"{output_path} was generated from {sorted(map(str, sources))}, not {prompts_rel}. "
@@ -183,8 +183,8 @@ def run_samples(model, tokenizer, prompt, max_tokens: int, n_samples: int, temp:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prompts-path", default=str(REPO_ROOT / "rag" / "data" / "rag_prompts.json"))
-    parser.add_argument("--output", default=str(REPO_ROOT / "rag" / "data" / "qwen_rag_mlx_results.json"))
+    parser.add_argument("--prompts-path", default=str(result_file("rag_prompts.json")))
+    parser.add_argument("--output", default=str(result_file("qwen_rag_mlx_results.json")))
     parser.add_argument("--max-tokens", type=int, default=300)
     parser.add_argument("--samples", type=int, default=1,
                         help="Self-consistency: generate k samples per case and let confidence be "

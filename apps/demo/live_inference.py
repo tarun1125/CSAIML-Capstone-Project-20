@@ -49,10 +49,11 @@ ADAPTER_PATHS = {
 DEFAULT_FT_VARIANT = "finetuned_23db_1000iter"  # the epoch-parity-fixed adapter -- current best
 
 sys.path.insert(0, str(ROOT / "src"))
+from nl2mongo.paths import QUESTIONS, RETRIEVAL, TRAINING, result_file  # noqa: E402
 
 
 def _load_23db_manifest():
-    manifest_path = ROOT / "fine_tuning" / "data_23db" / "split_manifest.json"
+    manifest_path = TRAINING / "23_databases" / "split_manifest.json"
     if not manifest_path.exists():
         logger.error("23db split manifest missing at %s -- fine-tuned live inference unavailable", manifest_path)
         return None, set()
@@ -184,7 +185,7 @@ def _get_baseline_system_prompt() -> str:
 
     from nl2mongo.generate_baseline_mlx import build_full_schema_system_prompt  # repo root script
 
-    test_path = ROOT / "rag" / "data" / "rag_test.json"
+    test_path = QUESTIONS / "rag_test.json"
     if not test_path.exists():
         raise ModelUnavailable(f"{test_path} missing -- cannot reconstruct the real baseline test-slice "
                                 f"database set.")
@@ -195,7 +196,7 @@ def _get_baseline_system_prompt() -> str:
                 "single-db shortcut)...", len(test_databases), len(cases))
 
     system_prompt, coverage, n_colls = build_full_schema_system_prompt(
-        ROOT / "rag" / "data" / "rag_prompts.json", test_databases,
+        result_file("rag_prompts.json"), test_databases,
         label="live-demo baseline, reproducing the real eval condition",
     )
     logger.info("Baseline mega-prompt built: %d chars, %d databases covered, %d collections, "
@@ -248,8 +249,8 @@ def run_rag(question: str, database: str, top_k: int = 10, max_tokens: int = 300
     from nl2mongo.rag.schema_cards import build_cards
 
     logger.info("run_rag(database=%s, top_k=%d)", database, top_k)
-    index_path = ROOT / "rag" / "data" / "fewshot.index"
-    meta_path = ROOT / "rag" / "data" / "fewshot_metadata.json"
+    index_path = RETRIEVAL / "fewshot.index"
+    meta_path = RETRIEVAL / "fewshot_metadata.json"
     if not index_path.exists() or not meta_path.exists():
         raise ModelUnavailable(f"RAG index/metadata missing ({index_path} / {meta_path}) -- run "
                                 f"rag/build_retrieval_index.py first.")

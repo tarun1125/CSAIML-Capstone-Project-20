@@ -83,7 +83,7 @@ from nl2mongo.rag.embed_utils import embed
 from nl2mongo.rag.retrievers import RETRIEVERS, make_retriever, retriever_label
 from nl2mongo.rag.schema_cards import build_cards
 from nl2mongo.run_manifest import write_manifest  # noqa: E402
-from nl2mongo.paths import ROOT
+from nl2mongo.paths import QUESTIONS, RETRIEVAL, result_file
 
 log = logging.getLogger("rag.build_prompts")
 
@@ -447,18 +447,14 @@ def main(argv: list[str] | None = None):
     RERANK_FILE, RERANK_LABEL = cfg["rerank_file"], cfg["rerank_label"]
     TOP_K, INCLUDE_FK = cfg["top_k"], cfg["include_fk"]
 
-    root = ROOT
-    rag_dir = root / "rag"
-    rag_data_dir = rag_dir / "data"
-    rag_data_dir.mkdir(parents=True, exist_ok=True)
 
-    test_cases = json.loads((rag_data_dir / "rag_test.json").read_text(encoding="utf-8"))
+    test_cases = json.loads((QUESTIONS / "rag_test.json").read_text(encoding="utf-8"))
     log.info("Loaded %d held-out test cases -- TOP_K=%d for this run", len(test_cases), TOP_K)
 
     # faiss is imported inside FaissRetriever, i.e. here -- after embed_utils
     # (module top) has already loaded torch. See the import-order note.
     retriever = make_retriever(cfg["retriever"])
-    metadata = json.loads((rag_data_dir / "fewshot_metadata.json").read_text(encoding="utf-8"))
+    metadata = json.loads((RETRIEVAL / "fewshot_metadata.json").read_text(encoding="utf-8"))
     log.info("Retriever %s (%s) and %d metadata rows",
              retriever.name, retriever.describe(), len(metadata))
 
@@ -556,7 +552,7 @@ def main(argv: list[str] | None = None):
                   [n["id"] for n in neighbors])
 
     out_name = output_name(cfg)
-    out_path = rag_data_dir / out_name
+    out_path = result_file(out_name)
     out_path.write_text(json.dumps(prompts, indent=2), encoding="utf-8")
     write_manifest(
         out_path,
@@ -580,7 +576,7 @@ def main(argv: list[str] | None = None):
         # docs/finding5_ab_test_guide.md) so rag_prompts.json can keep
         # changing with future K-sweeps/database expansions without the
         # A/B test's "fk" reference silently going stale.
-        fk_copy_path = rag_data_dir / "rag_prompts_fk.json"
+        fk_copy_path = result_file("rag_prompts_fk.json")
         fk_copy_path.write_text(json.dumps(prompts, indent=2), encoding="utf-8")
         log.info("Also wrote FK copy -> %s", fk_copy_path)
 

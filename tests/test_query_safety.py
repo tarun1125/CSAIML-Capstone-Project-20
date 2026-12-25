@@ -21,13 +21,12 @@
 #
 #   python -m pytest tests/ -q
 
-from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
 
 from nl2mongo.evaluation.execute_queries import check_query_is_safe  # noqa: E402
+from nl2mongo.paths import QUESTIONS  # noqa: E402
 
 
 def assert_rejected(query: str):
@@ -261,6 +260,6 @@ def test_direct_reads_still_allowed(query):
 
 def test_every_reference_answer_is_accepted():
     import json
-    cases = json.loads((REPO_ROOT / "data" / "reference_queries.json").read_text(encoding="utf-8"))
+    cases = json.loads((QUESTIONS / "reference_queries.json").read_text(encoding="utf-8"))
     rejected = [c["id"] for c in cases if not check_query_is_safe(c["normalized_query"])[0]]
     assert rejected == []

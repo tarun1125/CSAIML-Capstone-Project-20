@@ -37,7 +37,7 @@ from typing import Callable
 from nl2mongo.rag.build_prompts import build_system_prompt, majority_vote_database  # noqa: E402
 from nl2mongo.evaluation.execute_queries import check_query_is_safe, to_json_safe  # noqa: E402
 from nl2mongo.normalize import normalize  # noqa: E402
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import RETRIEVAL  # noqa: E402
 
 DB_POLICIES = ("rank1", "vote")
 
@@ -160,7 +160,7 @@ def build_pipeline_from_env(env: dict, tracer=None) -> RagPipeline:
     from nl2mongo.rag.schema_cards import build_cards  # noqa: PLC0415
 
     get_embedder()  # load MiniLM now, not on the first request
-    metadata = json.loads((REPO_ROOT / "rag" / "data" / "fewshot_metadata.json").read_text(encoding="utf-8"))
+    metadata = json.loads((RETRIEVAL / "fewshot_metadata.json").read_text(encoding="utf-8"))
     cards_by_db: dict = {}
     for card in build_cards():
         cards_by_db.setdefault(card["database"], []).append(card)

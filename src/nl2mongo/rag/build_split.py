@@ -32,7 +32,7 @@ import logging
 from collections import Counter
 
 from sklearn.model_selection import train_test_split
-from nl2mongo.paths import ROOT
+from nl2mongo.paths import QUESTIONS
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("rag.build_split")
@@ -42,11 +42,7 @@ TEST_FRACTION = 0.2  # 80/20 split -- was TEST_SIZE=21 (a fixed count) before th
 
 
 def main():
-    root = ROOT
-    data_dir = root / "data"  # shared with baseline -- reference_queries.json stays here
-    rag_data_dir = root / "rag" / "data"
-    rag_data_dir.mkdir(parents=True, exist_ok=True)
-    ref_file = data_dir / "reference_queries.json"
+    ref_file = QUESTIONS / "reference_queries.json"
 
     cases = json.loads(ref_file.read_text(encoding="utf-8"))
     log.info("Loaded %d cases from %s", len(cases), ref_file)
@@ -80,8 +76,8 @@ def main():
     assert len(test_ids) == len(test_set), "duplicate ids in test set"
     log.info("No id overlap between the two halves -- confirmed leakage-safe.")
 
-    fewshot_path = rag_data_dir / "rag_fewshot_pool.json"
-    test_path = rag_data_dir / "rag_test.json"
+    fewshot_path = QUESTIONS / "rag_fewshot_pool.json"
+    test_path = QUESTIONS / "rag_test.json"
     fewshot_path.write_text(json.dumps(fewshot_pool, indent=2), encoding="utf-8")
     test_path.write_text(json.dumps(test_set, indent=2), encoding="utf-8")
 

@@ -62,11 +62,9 @@ from nl2mongo.rag.retrievers import (
     load_azure_settings,
 )
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import RETRIEVAL, result_file  # noqa: E402
 from nl2mongo.run_manifest import write_manifest  # noqa: E402
 
-RAG_DATA = REPO_ROOT / "rag" / "data"
-RESULTS_DIR = REPO_ROOT / "results"
 DIMENSIONS = 384
 UPLOAD_BATCH = 500
 
@@ -111,7 +109,7 @@ def index_definition(name: str, semantic: bool) -> SearchIndex:
 
 
 def documents() -> list[dict]:
-    metadata = json.loads((RAG_DATA / "fewshot_metadata.json").read_text(encoding="utf-8"))
+    metadata = json.loads((RETRIEVAL / "fewshot_metadata.json").read_text(encoding="utf-8"))
     faiss = FaissRetriever()
     if faiss.index.ntotal != len(metadata):
         raise SystemExit(f"fewshot.index has {faiss.index.ntotal} rows but metadata has "
@@ -182,12 +180,11 @@ def main():
     log.info("VERIFY document count: %d == %d", count, len(docs))
 
     # Keep the definition: the service is deleted at teardown, this file is not.
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out = RESULTS_DIR / "azure_index_definition.json"
+    out = result_file("azure_index_definition.json")
     out.write_text(json.dumps(created.as_dict(), indent=2, default=str), encoding="utf-8")
     write_manifest(out, script=__file__, stage="azure index build", index=cfg["index"],
                    endpoint=cfg["endpoint"], n_documents=count, semantic=args.semantic,
-                   vectors_from="rag/data/fewshot.index (reconstruct_n)")
+                   vectors_from="data/retrieval/fewshot.index (reconstruct_n)")
     log.info("wrote %s", out)
 
 

@@ -70,7 +70,7 @@ from collections import Counter
 
 from sklearn.model_selection import train_test_split
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import QUESTIONS, ROOT as REPO_ROOT, TRAINING, result_file  # noqa: E402
 ROOT = REPO_ROOT / "fine_tuning"  # configs, logs, adapters, training data
 from nl2mongo.generate_baseline_mlx import build_full_schema_system_prompt  # noqa: E402  reuse, don't reimplement/hand-transcribe
 
@@ -174,10 +174,10 @@ def to_example(case: dict, system_prompt: str) -> dict:
 
 
 def main():
-    pool_path = REPO_ROOT / "rag" / "data" / "rag_fewshot_pool.json"
-    test_path = REPO_ROOT / "rag" / "data" / "rag_test.json"
-    rag_prompts_path = REPO_ROOT / "rag" / "data" / "rag_prompts.json"
-    out_dir = ROOT / "data_23db"
+    pool_path = QUESTIONS / "rag_fewshot_pool.json"
+    test_path = QUESTIONS / "rag_test.json"
+    rag_prompts_path = result_file("rag_prompts.json")
+    out_dir = TRAINING / "23_databases"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     pool = json.loads(pool_path.read_text(encoding="utf-8"))

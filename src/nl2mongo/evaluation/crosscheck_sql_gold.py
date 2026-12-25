@@ -46,7 +46,7 @@ import sqlite3
 from collections import Counter
 from pathlib import Path
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import QUESTIONS, ROOT as REPO_ROOT, result_file  # noqa: E402
 DEFAULT_SPIDER_ROOT = REPO_ROOT.parent / "spider_data"
 
 # Spider ships its examples split across three files and its databases across
@@ -286,7 +286,7 @@ def main():
                     help="Spider dataset root (holds train_spider.json, database/, ...)")
     ap.add_argument("--databases", help="comma-separated subset of databases to check")
     ap.add_argument("--limit", type=int, help="stop after N cases (for a quick smoke run)")
-    ap.add_argument("--csv", type=Path, default=REPO_ROOT / "outputs/sql_crosscheck.csv")
+    ap.add_argument("--csv", type=Path, default=result_file("sql_crosscheck.csv"))
     args = ap.parse_args()
 
     if not args.spider_root.exists():
@@ -296,11 +296,11 @@ def main():
             f"(the directory containing train_spider.json and database/)."
         )
 
-    ref = json.loads((REPO_ROOT / "data/reference_queries.json").read_text(encoding="utf-8"))
+    ref = json.loads((QUESTIONS / "reference_queries.json").read_text(encoding="utf-8"))
     gold = {str(r["id"]): r for r in json.loads(
-        (REPO_ROOT / "data/gold_results.json").read_text(encoding="utf-8"))}
+        (QUESTIONS / "gold_results.json").read_text(encoding="utf-8"))}
     test_ids = {str(r["id"]) for r in json.loads(
-        (REPO_ROOT / "rag/data/rag_test.json").read_text(encoding="utf-8"))}
+        (QUESTIONS / "rag_test.json").read_text(encoding="utf-8"))}
 
     sql_by_question = load_spider_sql(args.spider_root)
     print(f"[spider] loaded {len(sql_by_question)} unique (db, question) -> SQL pairs "

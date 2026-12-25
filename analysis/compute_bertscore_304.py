@@ -8,7 +8,7 @@ import pandas as pd
 from bert_score import score
 
 ROOT = Path("/home/claude/metrics_304/CSAIML-Capstone-Project-20")
-REFERENCE = ROOT / "data/reference_queries.json"
+REFERENCE = ROOT / "data/questions/reference_queries.json"
 OUTPUT = Path("/home/claude/metrics_304/bertscore_scores_304.csv")
 
 ARMS = {

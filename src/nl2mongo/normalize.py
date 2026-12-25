@@ -11,8 +11,8 @@ import sys
 # on the command line to reuse this script for any other arm instead of
 # duplicating the whole file, e.g.:
 #   python normalize.py data/qwen_results.json data/qwen_normalized.json
-INPUT = sys.argv[1] if len(sys.argv) > 1 else "data/claude_baseline_results.json"
-OUTPUT = sys.argv[2] if len(sys.argv) > 2 else "data/claude_normalized.json"
+INPUT = sys.argv[1] if len(sys.argv) > 1 else "results/old/claude_vs_qwen_305_questions/claude_baseline_results.json"
+OUTPUT = sys.argv[2] if len(sys.argv) > 2 else "results/old/claude_vs_qwen_305_questions/claude_normalized.json"
 
 # Qwen was trained mostly on MongoDB-shell/JS-flavored docs, not PyMongo's
 # Python API, and it shows up as two confirmed, recurring dialect habits

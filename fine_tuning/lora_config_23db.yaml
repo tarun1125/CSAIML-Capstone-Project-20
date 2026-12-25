@@ -62,7 +62,7 @@
 model: "mlx-community/Qwen2.5-Coder-1.5B-Instruct-bf16"
 train: true
 fine_tune_type: lora
-data: "fine_tuning/data_23db"
+data: "data/training/23_databases"
 adapter_path: "fine_tuning/adapters_23db"
 
 iters: 200

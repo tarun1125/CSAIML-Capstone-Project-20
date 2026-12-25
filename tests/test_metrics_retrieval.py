@@ -11,11 +11,9 @@
 #
 #   python -m pytest tests/test_metrics_retrieval.py -q
 
-from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
 
 from nl2mongo.rag.metrics_retrieval import (  # noqa: E402
     dcg,

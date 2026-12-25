@@ -36,7 +36,7 @@ import sys
 import time
 from pathlib import Path
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import ROOT as REPO_ROOT, current_path, result_file  # noqa: E402
 from nl2mongo.rag.aoai_client import AoaiClient, complete, load_aoai_settings  # noqa: E402  shared with the service
 from nl2mongo.run_manifest import read_manifest, write_manifest  # noqa: E402
 
@@ -47,7 +47,7 @@ def load_checkpoint(output_path: Path, prompts_rel: str) -> dict:
     if not output_path.exists():
         return {}
     existing = json.loads(output_path.read_text(encoding="utf-8"))
-    sources = {r.get("prompts_file") for r in existing}
+    sources = {current_path(p) if (p := r.get("prompts_file")) else None for r in existing}
     if sources != {prompts_rel}:
         raise SystemExit(
             f"{output_path} was generated from {sorted(map(str, sources))}, not {prompts_rel}. "
@@ -64,7 +64,7 @@ def save_checkpoint(output_path: Path, done: dict, cases: list) -> None:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prompts-path", default=str(REPO_ROOT / "rag" / "data" / "rag_prompts.json"))
+    parser.add_argument("--prompts-path", default=str(result_file("rag_prompts.json")))
     parser.add_argument("--output", required=True,
                         help="results file; required on purpose, so no run can land on another's file")
     parser.add_argument("--limit", type=int, default=None, help="first N cases only (determinism check)")

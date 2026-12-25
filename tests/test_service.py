@@ -11,20 +11,18 @@
 
 import json
 import logging
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
 
 from fastapi.testclient import TestClient  # noqa: E402
 
 from service.app import FixedWindowLimiter, create_app  # noqa: E402
 from service.pipeline import RagPipeline, take_rows  # noqa: E402
+from nl2mongo.paths import RETRIEVAL, result_file  # noqa: E402
 
-RAG_DATA = REPO_ROOT / "rag" / "data"
-METADATA = json.loads((RAG_DATA / "fewshot_metadata.json").read_text(encoding="utf-8"))
+METADATA = json.loads((RETRIEVAL / "fewshot_metadata.json").read_text(encoding="utf-8"))
 ROW_OF_ID = {m["id"]: i for i, m in enumerate(METADATA)}
 
 
@@ -105,7 +103,7 @@ def make_pipeline(rows, query, db_policy="rank1", mongo=None, capture=None):
 # --- the benchmark contract -------------------------------------------------
 
 def test_served_prompt_is_the_benchmark_prompt():
-    cases = json.loads((RAG_DATA / "rag_prompts_rank1_k10.json").read_text(encoding="utf-8"))[:40]
+    cases = json.loads((result_file("rag_prompts_rank1_k10.json")).read_text(encoding="utf-8"))[:40]
     for case in cases:
         captured = []
         p = make_pipeline([ROW_OF_ID[i] for i in case["retrieved_ids"]], "db.x.count_documents({})",
@@ -116,7 +114,7 @@ def test_served_prompt_is_the_benchmark_prompt():
 
 
 def test_vote_policy_matches_the_vote_prompts_file():
-    case = json.loads((RAG_DATA / "rag_prompts.json").read_text(encoding="utf-8"))[0]
+    case = json.loads((result_file("rag_prompts.json")).read_text(encoding="utf-8"))[0]
     p = make_pipeline([ROW_OF_ID[i] for i in case["retrieved_ids"]], "db.x.count_documents({})",
                       db_policy="vote")
     assert p.answer(case["question"], execute=False).database == case["predicted_database"]

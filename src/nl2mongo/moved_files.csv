@@ -1,0 +1,15 @@
+old_path,new_path
+data/gold_results.json,data/questions/gold_results.json
+data/reference_queries.json,data/questions/reference_queries.json
+fine_tuning/data/holdout_eval_cases.json,data/training/6_databases/holdout_eval_cases.json
+fine_tuning/data/split_manifest.json,data/training/6_databases/split_manifest.json
+fine_tuning/data/train.jsonl,data/training/6_databases/train.jsonl
+fine_tuning/data/valid.jsonl,data/training/6_databases/valid.jsonl
+fine_tuning/data_23db/split_manifest.json,data/training/23_databases/split_manifest.json
+fine_tuning/data_23db/train.jsonl,data/training/23_databases/train.jsonl
+fine_tuning/data_23db/valid.jsonl,data/training/23_databases/valid.jsonl
+rag/data/fewshot.index,data/retrieval/fewshot.index
+rag/data/fewshot_metadata.json,data/retrieval/fewshot_metadata.json
+rag/data/rag_fewshot_pool.json,data/questions/rag_fewshot_pool.json
+rag/data/rag_test.json,data/questions/rag_test.json
+rag/schema_cards.json,data/retrieval/schema_cards.json

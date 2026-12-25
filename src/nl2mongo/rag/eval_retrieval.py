@@ -33,11 +33,9 @@ from nl2mongo.rag.embed_utils import MODEL_NAME as EMBED_MODEL_NAME  # noqa: E40
 from nl2mongo.rag.metrics_retrieval import summarize  # noqa: E402
 from nl2mongo.rag.relevance import binary_relevance, graded_relevance  # noqa: E402
 
-from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
+from nl2mongo.paths import ROOT as REPO_ROOT, result_file  # noqa: E402
 from nl2mongo.run_manifest import write_manifest  # noqa: E402
 
-RAG_DATA = REPO_ROOT / "rag" / "data"
-RESULTS_DIR = REPO_ROOT / "results"
 
 # The K=10 bi-encoder baseline, FK-included, scored against the execution oracle.
 #
@@ -48,7 +46,7 @@ RESULTS_DIR = REPO_ROOT / "results"
 #
 # See EXECUTION_ARMS below for why this is the re-scored FK file and not
 # qwen_rag_execution_results_mlx.json.
-BASELINE_EXECUTION_RESULTS = RAG_DATA / "qwen_rag_fk_k10_execution_results.json"
+BASELINE_EXECUTION_RESULTS = result_file("qwen_rag_fk_k10_execution_results.json")
 
 # From rag/data/rag_prompts.manifest.json -- the K=10 bi-encoder run this
 # experiment is measured against. Used as the §3 sanity-check target.
@@ -361,7 +359,7 @@ def main():
         execution_table = {"rows": [], "paired_vs_same_k_baseline": {}}
         correctness = {}
         for label, arm, k, fname in EXECUTION_ARMS:
-            corr = load_correctness(RAG_DATA / fname)
+            corr = load_correctness(result_file(fname))
             if corr is None:
                 log.warning("§5 row %s: %s not present -- run rag/score_rerank_arms.py", label, fname)
                 continue
@@ -423,7 +421,7 @@ def main():
                 case["id"]: [metadata[r]["id"] for r in rows]
                 for case, rows in zip(test_cases, ranked_by_arm[arm])
             }
-            out = RAG_DATA / f"reranked_neighbors_{arm}.json"
+            out = result_file(f"reranked_neighbors_{arm}.json")
             out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
             log.info("wrote %d reranked orders -> %s", len(payload), out)
 
@@ -431,8 +429,7 @@ def main():
     # Persist. Every number carries the config that produced it, so it can
     # always be traced back to the run that made it.
     # ---------------------------------------------------------------
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = RESULTS_DIR / "retrieval_eval.json"
+    out_path = result_file("retrieval_eval.json")
     payload = {
         "config": {
             "top_n_candidates": args.top_n,
@@ -440,7 +437,7 @@ def main():
             "pool_size": len(metadata),
             "embedding_model": EMBED_MODEL_NAME,
             "cross_encoder_model": CROSS_ENCODER_MODEL,
-            "faiss_index": "rag/data/fewshot.index",
+            "faiss_index": "data/retrieval/fewshot.index",
             "recall_ks": [1, 3, 5, 10, 20],
             "mrr_k": 10,
             "ndcg_k": 10,
