@@ -1,19 +1,19 @@
 # Run model-generated queries against the real Atlas databases and score them
 # for real, instead of just checking whether eval() raised an exception.
 #
-# Day-1 fixes applied here (see docs/BACKLOG.md #1-#5 for the original bug
-# reports):
+# Day-1 fixes applied here (the original bug reports were never committed
+# to this repo):
 #   - routes each case to its OWN database via case["database"], instead of
 #     always querying "concert_singer"
 #   - compares the executed result against a gold result (data/questions/gold_results.json,
 #     produced by execute_gold.py) instead of treating "didn't throw" as PASS
 #   - runs a minimal AST allowlist check before eval() -- rejects anything
 #     that isn't a plain db.<collection>.<method>(...) call chain
-#   - runs both models (Qwen + ChatGPT) in one pass instead of editing
+#   - runs all three (Qwen, Claude, Fine-tuned) in one pass instead of editing
 #     INPUT/OUTPUT by hand and re-running
 #
-# Still deliberately simple: one file, no classes, no package -- matches the
-# rest of the repo. Run with: python -m nl2mongo.evaluation.execute_queries
+# Still deliberately simple: one file, no classes.
+# Run with: python -m nl2mongo.evaluation.execute_queries
 
 import ast
 import json
@@ -40,10 +40,10 @@ from nl2mongo.paths import QUESTIONS, result_file
 # ---------------------------------------------------------------------------
 # Minimal safety guard
 #
-# Not a full sandboxed module with tests -- just enough to stop a
-# model-generated string from doing anything other than reading via
-# db.<collection>.<method>(...). See docs/BACKLOG.md #5 for the fuller
-# version this is trimmed from.
+# Not a full sandbox -- just enough to stop a model-generated string from
+# doing anything other than reading via db.<collection>.<method>(...).
+# Its tests are in tests/ (search for check_query_is_safe); its limits are in
+# docs/SECURITY.md.
 # ---------------------------------------------------------------------------
 
 ALLOWED_METHODS = {

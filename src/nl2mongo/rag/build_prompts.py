@@ -96,7 +96,7 @@ log = logging.getLogger("rag.build_prompts")
 # vote, schema block, prompt header, rules -- is untouched, which is the whole
 # point: the ONLY variable between the baseline and a rerank arm is the
 # exemplar list.
-# Database-prediction policy (docs/EXPERIMENT-rank1-vote.md). Same argv-stripping
+# Database-prediction policy (docs/FINDING-rank1-vote.md). Same argv-stripping
 # trick as --rerank below, for the same reason: every existing invocation must
 # stay byte-identical.
 #

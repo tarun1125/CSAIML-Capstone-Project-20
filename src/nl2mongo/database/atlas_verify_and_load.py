@@ -33,7 +33,7 @@ def verify(client: MongoClient) -> dict[str, list[str]]:
     collection names]}. A collection that exists but has 0 documents counts
     as missing -- an empty collection fails a query exactly like a missing
     one (returns an empty cursor, not an error), so silently ignoring it
-    would just reproduce BACKLOG.md #1 with extra steps."""
+    would just hide the same missing-data bug."""
     missing_by_db: dict[str, list[str]] = {}
     for db_name, expected_colls in COLLECTIONS.items():
         real_colls = set(client[db_name].list_collection_names())
