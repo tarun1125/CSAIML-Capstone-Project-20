@@ -21,8 +21,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
 
 logger = logging.getLogger("demo_ui.azure_client")
 
@@ -52,7 +51,7 @@ def target() -> dict:
         env_file = ROOT / "azure.env"
         if not env_file.exists():
             raise AzureServiceUnavailable("azure.env not found -- set AZURE_SERVICE_URL and SERVICE_API_KEY")
-        from atlas_env import load_env_file  # noqa: PLC0415
+        from nl2mongo.atlas_env import load_env_file  # noqa: PLC0415
 
         env = load_env_file(env_file)
         if not url:

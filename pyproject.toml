@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nl2mongo"
+version = "1.0.0"
+description = "Plain-English questions to MongoDB queries, and a fair comparison of ways to do it"
+requires-python = ">=3.12"
+# Dependencies stay in requirements*.txt: which ones you need depends on what you run.
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "apps", "."]
+testpaths = ["tests"]

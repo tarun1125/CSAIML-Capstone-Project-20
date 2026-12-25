@@ -48,9 +48,7 @@ ADAPTER_PATHS = {
 }
 DEFAULT_FT_VARIANT = "finetuned_23db_1000iter"  # the epoch-parity-fixed adapter -- current best
 
-for _p in (ROOT, ROOT / "rag", ROOT / "fine_tuning", ROOT / "evaluation"):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+sys.path.insert(0, str(ROOT / "src"))
 
 
 def _load_23db_manifest():
@@ -98,7 +96,7 @@ def known_databases() -> set:
 
     names = set()
     try:
-        from schema_cards import build_cards
+        from nl2mongo.rag.schema_cards import build_cards
         names |= {c["database"] for c in build_cards()}
     except Exception as exc:  # noqa: BLE001 -- best effort; falls back to the manifest
         logger.warning("Could not derive database allowlist from schema cards: %s", exc)
@@ -151,7 +149,7 @@ def _get_model(adapter_path: Path | None):
 
 def _generate(model, tokenizer, system_prompt: str, question: str, max_tokens: int = 300) -> str:
     from mlx_lm import generate
-    from generation_utils import clean  # fine_tuning/generation_utils.py -- canonical post-processing, reused verbatim
+    from nl2mongo.fine_tuning.generation_utils import clean  # fine_tuning/generation_utils.py -- canonical post-processing, reused verbatim
 
     messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": question}]
     prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True)
@@ -184,7 +182,7 @@ def _get_baseline_system_prompt() -> str:
                     len(_BASELINE_PROMPT_CACHE["prompt"]), len(_BASELINE_PROMPT_CACHE["databases"]))
         return _BASELINE_PROMPT_CACHE["prompt"]
 
-    from generate_baseline_mlx import build_full_schema_system_prompt  # repo root script
+    from nl2mongo.generate_baseline_mlx import build_full_schema_system_prompt  # repo root script
 
     test_path = ROOT / "rag" / "data" / "rag_test.json"
     if not test_path.exists():
@@ -242,12 +240,12 @@ def run_rag(question: str, database: str, top_k: int = 10, max_tokens: int = 300
     # caught it. Same bug fixed in rag/build_prompts.py and
     # rag/build_retrieval_index.py; this call site was missed because it
     # imports faiss directly rather than through build_prompts.
-    from embed_utils import embed
+    from nl2mongo.rag.embed_utils import embed
 
     import faiss  # noqa: E402  MUST come after embed_utils -- see above
 
-    from build_prompts import build_system_prompt, majority_vote_database
-    from schema_cards import build_cards
+    from nl2mongo.rag.build_prompts import build_system_prompt, majority_vote_database
+    from nl2mongo.rag.schema_cards import build_cards
 
     logger.info("run_rag(database=%s, top_k=%d)", database, top_k)
     index_path = ROOT / "rag" / "data" / "fewshot.index"
@@ -302,7 +300,7 @@ def run_finetuned(question: str, database: str, variant: str = DEFAULT_FT_VARIAN
             )
         system_prompt = DB_TO_23DB_SYSTEM_PROMPT[database]
     else:
-        from prepare_data import SYSTEM_PROMPT  # fine_tuning/prepare_data.py -- fixed 6-db prompt
+        from nl2mongo.fine_tuning.prepare_data import SYSTEM_PROMPT  # fine_tuning/prepare_data.py -- fixed 6-db prompt
         system_prompt = SYSTEM_PROMPT
 
     model, tokenizer = _get_model(ADAPTER_PATHS[variant])
@@ -336,9 +334,9 @@ def execute_against_atlas(query: str, database: str) -> dict:
     result happened to carry a raw ObjectId. Fixed 2026-08-29 -- reusing to_json_safe(), not
     reimplementing BSON conversion.
     """
-    from execute_queries import materialize_result, safe_eval_query, to_json_safe  # evaluation/execute_queries.py -- same AST-gated eval
-    from normalize import normalize  # normalize.py -- rewrites Mongo-shell/JS dialect habits into valid Python
-    import atlas_env
+    from nl2mongo.evaluation.execute_queries import materialize_result, safe_eval_query, to_json_safe  # evaluation/execute_queries.py -- same AST-gated eval
+    from nl2mongo.normalize import normalize  # normalize.py -- rewrites Mongo-shell/JS dialect habits into valid Python
+    from nl2mongo import atlas_env
 
     logger.info("execute_against_atlas(database=%s, query=%r)", database, query[:120])
     try:

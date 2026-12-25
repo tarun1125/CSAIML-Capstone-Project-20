@@ -27,22 +27,17 @@ import contextlib
 import io
 import itertools
 import json
-import sys
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Callable
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-for _p in (REPO_ROOT, REPO_ROOT / "rag", REPO_ROOT / "evaluation", REPO_ROOT / "fine_tuning"):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
 
 # build_prompts pulls in embed_utils (torch) first -- the import-order rule of
 # rag/build_prompts.py still applies to anything that later loads faiss.
-from build_prompts import build_system_prompt, majority_vote_database  # noqa: E402
-from execute_queries import check_query_is_safe, to_json_safe  # noqa: E402
-from normalize import normalize  # noqa: E402
+from nl2mongo.rag.build_prompts import build_system_prompt, majority_vote_database  # noqa: E402
+from nl2mongo.evaluation.execute_queries import check_query_is_safe, to_json_safe  # noqa: E402
+from nl2mongo.normalize import normalize  # noqa: E402
+from nl2mongo.paths import ROOT as REPO_ROOT  # noqa: E402
 
 DB_POLICIES = ("rank1", "vote")
 
@@ -158,11 +153,11 @@ class RagPipeline:
 
 def build_pipeline_from_env(env: dict, tracer=None) -> RagPipeline:
     """Production wiring. Heavy imports stay here so tests never pay for them."""
-    from atlas_env import connect  # noqa: PLC0415
-    from aoai_client import AoaiClient, complete, load_aoai_settings  # noqa: PLC0415
-    from embed_utils import embed, get_embedder  # noqa: PLC0415
-    from retrievers import AzureSearchRetriever, AZURE_MODES, FaissRetriever, load_azure_settings  # noqa: PLC0415
-    from schema_cards import build_cards  # noqa: PLC0415
+    from nl2mongo.atlas_env import connect  # noqa: PLC0415
+    from nl2mongo.rag.aoai_client import AoaiClient, complete, load_aoai_settings  # noqa: PLC0415
+    from nl2mongo.rag.embed_utils import embed, get_embedder  # noqa: PLC0415
+    from nl2mongo.rag.retrievers import AzureSearchRetriever, AZURE_MODES, FaissRetriever, load_azure_settings  # noqa: PLC0415
+    from nl2mongo.rag.schema_cards import build_cards  # noqa: PLC0415
 
     get_embedder()  # load MiniLM now, not on the first request
     metadata = json.loads((REPO_ROOT / "rag" / "data" / "fewshot_metadata.json").read_text(encoding="utf-8"))

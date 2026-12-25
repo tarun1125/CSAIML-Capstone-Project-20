@@ -14,23 +14,20 @@
 #
 #   python -m pytest tests/ -q
 
-import sys
 from pathlib import Path
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(REPO_ROOT / "evaluation"))
 
-from execute_queries import (  # noqa: E402
+from nl2mongo.evaluation.execute_queries import (  # noqa: E402
     check_query_is_safe,
     is_empty,
     materialize_result,
     results_match,
     to_json_safe,
 )
-from normalize import normalize  # noqa: E402
+from nl2mongo.normalize import normalize  # noqa: E402
 
 
 # ---------------------------------------------------------------------------

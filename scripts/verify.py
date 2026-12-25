@@ -211,8 +211,7 @@ def check_frozen():
 
 def check_scores():
     """Rebuild every published score from saved model output and saved rows."""
-    sys.path[:0] = [str(ROOT), str(ROOT / "evaluation")]
-    from execute_queries import check_query_is_safe, results_match
+    from nl2mongo.evaluation.execute_queries import check_query_is_safe, results_match
 
     gold = {str(r["id"]): r["result"] for r in load("data/gold_results.json")}
     test_ids = {str(c["id"]) for c in load("rag/data/rag_test.json")}
@@ -230,7 +229,7 @@ def check_scores():
         for name, (raw, cleaned, _, _) in RUNS.items():
             out = Path(tmp) / f"{len(jobs)}.json"
             jobs[name] = (out, cleaned, subprocess.Popen(
-                [sys.executable, "normalize.py", raw, str(out)], cwd=ROOT,
+                [sys.executable, "-m", "nl2mongo.normalize", raw, str(out)], cwd=ROOT,
                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True))
         for name, (out, cleaned, job) in jobs.items():
             _, err = job.communicate()
@@ -280,7 +279,7 @@ def check_audit():
     published = ROOT / "outputs" / "false_positive_audit.csv"
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "audit.csv"
-        run = subprocess.run([sys.executable, "evaluation/audit_false_positives.py", "--csv", str(out)],
+        run = subprocess.run([sys.executable, "-m", "nl2mongo.evaluation.audit_false_positives", "--csv", str(out)],
                              cwd=ROOT, capture_output=True, text=True)
         if run.returncode:
             raise Failed(f"audit script failed: {run.stderr.strip()[-500:]}")
@@ -314,11 +313,11 @@ def check_retrieval():
     """Embed, search, pick the database and build all prompts again."""
     if "VERIFY_EMBEDDER" not in os.environ:
         raise Failed(f"could not download {EMBEDDER}: {os.environ['VERIFY_NO_EMBEDDER']}")
-    # These scripts write next to themselves, so they run in a temporary copy.
+    # These scripts write into the repo they belong to, so they run in a temporary copy.
     jobs = {
-        "rag/data/rag_prompts.json": ["rag/build_prompts.py", "10"],
-        "rag/data/rag_prompts_rank1_k10.json": ["rag/build_prompts.py", "--db-policy", "rank1", "10"],
-        "results/retrieval_eval.json": ["rag/eval_retrieval.py", "--with-execution"],
+        "rag/data/rag_prompts.json": ["nl2mongo.rag.build_prompts", "10"],
+        "rag/data/rag_prompts_rank1_k10.json": ["nl2mongo.rag.build_prompts", "--db-policy", "rank1", "10"],
+        "results/retrieval_eval.json": ["nl2mongo.rag.eval_retrieval", "--with-execution"],
     }
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / "repo"
@@ -328,7 +327,7 @@ def check_retrieval():
                 shutil.copy2(ROOT / path, copy / path)
         for path in jobs:
             (copy / path).unlink(missing_ok=True)
-        env = os.environ | {"OMP_NUM_THREADS": "2"}
+        env = os.environ | {"OMP_NUM_THREADS": "2", "PYTHONPATH": str(copy / "src")}
         running = {path: subprocess.Popen([sys.executable, str(ROOT / "scripts/verify.py"), "--run-script", *cmd],
                                           cwd=copy, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
                    for path, cmd in jobs.items()}
@@ -488,14 +487,14 @@ def run_script(argv):
     """Run one of the repo's scripts, unchanged, with the pinned model."""
     import runpy
     block_network()
-    script = Path.cwd() / argv[0]
-    sys.path[:0] = [str(script.parent)]
-    import embed_utils
+    from nl2mongo.rag import embed_utils
+    if not Path(embed_utils.__file__).resolve().is_relative_to(Path.cwd().resolve()):
+        raise SystemExit(f"would run code outside the temporary copy: {embed_utils.__file__}")
     for loader in (embed_utils.AutoTokenizer, embed_utils.AutoModel):
         pinned = functools.partial(loader.from_pretrained, os.environ["VERIFY_EMBEDDER"])
         loader.from_pretrained = lambda name, pinned=pinned: pinned()
-    sys.argv = [str(script), *argv[1:]]
-    runpy.run_path(str(script), run_name="__main__")
+    sys.argv = argv
+    runpy.run_module(argv[0], run_name="__main__", alter_sys=True)
 
 
 def run_child(name):
@@ -545,7 +544,7 @@ def main():
     # be a pass anywhere else.
     env = {k: v for k, v in os.environ.items()
            if not re.search(r"(?i)azure|mongo|atlas|api_?key|token|secret|password", k)}
-    env |= {"PYTHONDONTWRITEBYTECODE": "1", "HF_HUB_OFFLINE": "1", "TOKENIZERS_PARALLELISM": "false",
+    env |= {"PYTHONPATH": str(ROOT / "src"), "PYTHONDONTWRITEBYTECODE": "1", "HF_HUB_OFFLINE": "1", "TOKENIZERS_PARALLELISM": "false",
             "PYTHONUTF8": "1", "STREAMLIT_BROWSER_GATHER_USAGE_STATS": "false"}
     if "retrieval" in names:
         try:

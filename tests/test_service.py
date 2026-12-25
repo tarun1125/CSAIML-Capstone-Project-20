@@ -11,15 +11,12 @@
 
 import json
 import logging
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(REPO_ROOT / "rag"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -32,7 +29,7 @@ ROW_OF_ID = {m["id"]: i for i, m in enumerate(METADATA)}
 
 
 def cards_by_db():
-    from schema_cards import build_cards
+    from nl2mongo.rag.schema_cards import build_cards
     out = {}
     for c in build_cards():
         out.setdefault(c["database"], []).append(c)
@@ -232,7 +229,7 @@ def test_limiter_window_resets():
 # --- the shared Azure OpenAI call ---------------------------------------------
 
 def test_complete_sends_exactly_the_g1_request():
-    from aoai_client import complete
+    from nl2mongo.rag.aoai_client import complete
     sent = {}
 
     class FakeCompletions:

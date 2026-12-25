@@ -10,18 +10,16 @@
 #
 #   python -m pytest tests/ -q
 
-import sys
 from pathlib import Path
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "rag"))
 
 # IMPORT ORDER: build_prompts pulls in embed_utils (torch) before anything
 # constructs a FaissRetriever (faiss). See rag/build_prompts.py.
-from build_prompts import output_name, parse_args  # noqa: E402
-from retrievers import FaissRetriever, load_azure_settings, retriever_label  # noqa: E402
+from nl2mongo.rag.build_prompts import output_name, parse_args  # noqa: E402
+from nl2mongo.rag.retrievers import FaissRetriever, load_azure_settings, retriever_label  # noqa: E402
 
 
 # Every invocation that has produced a committed rag/data/rag_prompts*.json,
