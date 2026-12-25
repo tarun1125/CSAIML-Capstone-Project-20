@@ -73,7 +73,7 @@ from pathlib import Path
 # not let it: the blank line and this comment are what keep them apart.
 #
 # faiss itself is imported inside main(), not here, so that importing this
-# module for its render_* functions (demo_ui/live_inference.py, the Azure
+# module for its render_* functions (apps/demo/live_inference.py, the Azure
 # service) neither needs faiss installed nor loads a second libomp. embed_utils
 # stays at the top, so torch is always already loaded by the time main() runs
 # `import faiss` -- the ordering above still holds.
@@ -426,7 +426,7 @@ def render_examples_block(neighbors: list[dict]) -> str:
 def build_system_prompt(neighbors: list[dict], predicted_database: str,
                         cards_by_db: dict, include_fk: bool = True) -> str:
     """The whole RAG system prompt for one question. The single definition:
-    main() below, demo_ui/live_inference.py and the Azure service all call
+    main() below, apps/demo/live_inference.py and the Azure service all call
     this, so a served prompt cannot drift from the benchmarked one."""
     return (
         PROMPT_HEADER

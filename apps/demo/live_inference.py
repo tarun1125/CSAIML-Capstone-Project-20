@@ -36,7 +36,7 @@ from pathlib import Path
 
 logger = logging.getLogger("demo_ui.live_inference")
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 MODEL_ID = "mlx-community/Qwen2.5-Coder-1.5B-Instruct-bf16"
 
 ADAPTER_PATHS = {

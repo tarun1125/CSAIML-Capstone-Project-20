@@ -30,7 +30,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 from nl2mongo.atlas_env import load_env_file  # noqa: E402
 from nl2mongo.evaluation.execute_queries import results_match  # noqa: E402  the benchmark's comparison

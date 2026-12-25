@@ -347,10 +347,10 @@ def check_demo():
     """The demo opens and shows the saved examples, and they are the real ones."""
     from streamlit.testing.v1 import AppTest
 
-    sys.path.insert(0, str(ROOT / "demo_ui"))
+    sys.path.insert(0, str(ROOT / "apps" / "demo"))
     from curated_examples import CURATED_EXAMPLES
 
-    app = AppTest.from_file(str(ROOT / "demo_ui" / "app.py"), default_timeout=60).run()
+    app = AppTest.from_file(str(ROOT / "apps" / "demo" / "app.py"), default_timeout=60).run()
     fail_if([e.value for e in app.exception], "the demo crashed")
     problems = []
     for key in ("select_baseline", "select_rag", "select_finetuned", "select_compare"):

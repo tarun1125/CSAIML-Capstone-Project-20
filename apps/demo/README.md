@@ -26,7 +26,7 @@ model inference for Q&A.
 ```bash
 cd CSAIML-Capstone-Project-20
 source .venv/bin/activate        # needed for Live Inference tab; Curated tabs work with plain streamlit too
-streamlit run demo_ui/app.py
+streamlit run apps/demo/app.py
 ```
 
 `streamlit` has been added to `requirements.txt`. If it's not yet installed
@@ -83,7 +83,7 @@ adapter versions.
 
 ## RAG on Azure tab
 
-Sends the question to the deployed service (`service/`, gpt-4o + Azure AI Search vector retrieval +
+Sends the question to the deployed service (`apps/service/`, gpt-4o + Azure AI Search vector retrieval +
 rank-1 database policy) and, optionally, runs the local RAG arm (Qwen2.5-Coder-1.5B on MLX, FAISS,
 majority vote) on the same question, side by side. It shows each system's database, query, rows and
 per-stage latency. The service URL and API key are resolved through the Azure CLI (key from Key

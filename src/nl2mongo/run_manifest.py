@@ -10,7 +10,7 @@
 #
 # WHY A SIBLING FILE, NOT A `_manifest` KEY: every results file in this repo
 # is a JSON *list*, and every consumer -- normalize.py, rag/score_rag.py,
-# evaluation/execute_queries.py, visualize_cross_arm_304.py, demo_ui/ --
+# evaluation/execute_queries.py, visualize_cross_arm_304.py, apps/demo/ --
 # does `json.load(f)` and immediately iterates it. Turning the top level into
 # a dict to hold a `_manifest` key would break all of them at once. So the
 # manifest is written next to the results as `<name>.manifest.json`:

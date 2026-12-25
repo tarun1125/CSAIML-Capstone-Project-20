@@ -3,7 +3,7 @@
 # This code used to live in fine_tuning/spot_check.py -- a CLI sanity-check
 # script -- and was imported from there by five other scripts across all three
 # arms (generate_baseline_mlx.py, rag/generate_rag_mlx.py,
-# fine_tuning/generate_predictions*.py, demo_ui/live_inference.py). The logic
+# fine_tuning/generate_predictions*.py, apps/demo/live_inference.py). The logic
 # is load-bearing for every published number in this project: clean() decides
 # which span of a generation is the answer, and clean_with_logprobs() decides
 # which token logprobs the reported confidence is averaged over. Importing

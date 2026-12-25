@@ -182,7 +182,7 @@ def _check_pipeline_stages(tree) -> tuple[bool, str]:
 # ALLOWED_METHODS check never sees them -- and they climb out of the database
 # the query was handed: db.client["other_db"].coll.find({}) passed this check
 # and read another database on the cluster, bypassing the per-database
-# allowlist in demo_ui/live_inference.py. 0 of the 7,727 distinct stored
+# allowlist in apps/demo/live_inference.py. 0 of the 7,727 distinct stored
 # queries use any of these names.
 FORBIDDEN_ATTRIBUTES = {"client", "database", "collection"}
 
