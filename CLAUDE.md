@@ -44,7 +44,7 @@ Run it before every commit. Every pull request runs the same command (`.github/w
 | Demo, saved examples | `streamlit run apps/demo/app.py` | nothing else (`apps/demo/README.md:42-44`) |
 | Demo, live tab | same | MLX; Atlas only if you tick the box (`apps/demo/README.md:46-65`) |
 | API service | `SERVICE_API_KEY=… uvicorn --app-dir apps service.app:app` | Azure OpenAI, Atlas, and Azure Search unless `RETRIEVER=faiss` (`apps/service/pipeline.py:154-185`). The Azure side was deleted (`docs/AZURE-PLAN.md:613-614`) |
-| Demo, "RAG on Azure" tab | same | Its service is gone, but pressing Ask still runs the local model; Atlas only if you tick the box (`apps/demo/app.py:236-237`, `:280-282`) |
+| Demo, "RAG on Azure" tab | same | Its service is gone, but pressing Ask still runs the local model; Atlas only if you tick the box (`apps/demo/app.py:235-236`, `:279-281`) |
 | Audit the scorer | `python -m nl2mongo.evaluation.audit_false_positives --csv <new file>` | nothing else |
 
 ## Before you run an experiment script

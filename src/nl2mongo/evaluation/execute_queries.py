@@ -28,12 +28,12 @@ from pymongo import MongoClient  # still used as a type hint below (run_model)
 # this project's own code-smell audit (the two connect()s had quietly grown
 # different behavior: only one had a connection timeout + password-masked
 # logging). Both now import the single shared implementation from
-# atlas_env.py at the repo root instead. connect/load_env_file are
-# re-exported under their original names so every existing
+# src/nl2mongo/atlas_env.py instead. connect is
+# re-exported under its original name so every existing
 # `from execute_queries import connect` call site (src/nl2mongo/fine_tuning/score_*.py,
 # src/nl2mongo/rag/score_rag.py, dump_atlas_to_local.py, src/nl2mongo/evaluation/execute_gold.py)
 # keeps working unchanged.
-from nl2mongo.atlas_env import connect, load_env_file  # noqa: E402  reuse, don't reimplement
+from nl2mongo.atlas_env import connect  # noqa: E402  reuse, don't reimplement
 from nl2mongo.paths import QUESTIONS, result_file
 
 

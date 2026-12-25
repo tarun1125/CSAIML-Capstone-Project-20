@@ -152,7 +152,6 @@ draw_funnel(ft_counts, "Fine-tuned (23-db) Outcome Breakdown -- Full 304-Case Se
 # ---------------------------------------------------------------------------
 arms = ["Baseline\n(zero-shot)", "RAG\n(K=10)", "Fine-tuned\n(23-db)"]
 arm_counts = [baseline_counts, rag_counts, ft_counts]
-arm_colors_id = [GREY_BASELINE, BLUE_RAG, CRIMSON]
 
 fig, ax = plt.subplots(figsize=(8, 5.5))
 bottom = np.zeros(3)

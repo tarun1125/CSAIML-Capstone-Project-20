@@ -23,7 +23,6 @@ Design intent (right-sized for a defense demo, not over-engineered):
     example questions).
 """
 
-import json
 import logging
 import sys
 from pathlib import Path

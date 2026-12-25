@@ -54,8 +54,6 @@ DEFAULT_SPIDER_ROOT = REPO_ROOT.parent / "spider_data"
 SPIDER_EXAMPLE_FILES = ["train_spider.json", "train_others.json", "dev.json"]
 SPIDER_DB_DIRS = ["database", "test_database"]
 
-FLOAT_TOLERANCE = 1e-6
-
 
 def norm_question(s: str) -> str:
     return re.sub(r"\s+", " ", (s or "").strip().lower())
@@ -96,7 +94,7 @@ def find_sqlite(spider_root: Path, db: str) -> Path | None:
 
 def scalarize(v):
     """One value in a comparable canonical form. Numbers become floats rounded
-    to FLOAT_TOLERANCE so 3 == 3.0 == 3.0000001; numeric strings become
+    to 6 decimals so 3 == 3.0 == 3.0000001; numeric strings become
     numbers, because a column SQLite typed TEXT is a string on the Mongo side
     but a number after SQL arithmetic; everything else becomes a stripped
     string."""
