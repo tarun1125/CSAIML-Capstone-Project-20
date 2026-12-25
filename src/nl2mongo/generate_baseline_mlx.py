@@ -39,13 +39,10 @@
 # sources is logged loudly (see `log_schema_coverage` below) rather than
 # guessed at.
 #
-# THE KNOWN GAP, as of this script's last run: college_3 and chinook_1 are
-# in neither source (0 occurrences of either as a `predicted_database`
-# value anywhere in rag_prompts.json, and no local dump existed yet under
-# database/mongodb/). Run `python -m nl2mongo.database.dump_atlas_to_local --databases
-# college_3 chinook_1` (needs a real Atlas connection) to close this for
-# good -- once those two have local dumps, this script picks them up
-# automatically via the build_cards() path, no further edit here required.
+# HISTORY: when the published run was made (15/304, committed 2026-08-29), the
+# note here said college_3 and chinook_1 were in neither source, so its prompt
+# lacked their schema. That run has no manifest to confirm it. The gap is closed:
+# the later run's manifest records schema_coverage.missing = [].
 #
 # Side finding surfaced while building this (recorded in the project status
 # doc): chinook_1 was never predicted even once by retrieval, and its
