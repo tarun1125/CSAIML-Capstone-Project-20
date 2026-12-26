@@ -85,6 +85,7 @@ class HostedClient:
         """The cleaned query, and which model wrote it."""
         from openai import APIConnectionError, InternalServerError, RateLimitError  # noqa: PLC0415
 
+        reason = None
         for m in self.models:
             try:
                 r = self._clients[m.provider].chat.completions.create(
@@ -95,6 +96,7 @@ class HostedClient:
                 )
             except (RateLimitError, APIConnectionError, InternalServerError) as exc:  # a timeout is a connection error
                 log.warning("%s unavailable: %s", m.name, type(exc).__name__)
+                reason = exc
                 continue
             raw = r.choices[0].message.content or ""
             return {
@@ -105,4 +107,4 @@ class HostedClient:
                 "prompt_tokens": r.usage.prompt_tokens if r.usage else None,
                 "completion_tokens": r.usage.completion_tokens if r.usage else None,
             }
-        raise ModelsUnavailable("all configured models are busy or out of quota")
+        raise ModelsUnavailable("all configured models are busy or out of quota") from reason

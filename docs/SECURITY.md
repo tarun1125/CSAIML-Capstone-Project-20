@@ -38,6 +38,8 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 
 **Every pull request** runs the checks in `scripts/verify.py`, including a scan for known key formats. That job can only read the code, holds no keys and deploys nothing (`.github/workflows/verify.yml`). It cannot block a merge until the owner makes it required on GitHub.
 
+**One workflow holds keys:** `.github/workflows/compare-models.yml` sends the practice questions to Groq or Gemini. Only a person with write access can start it, never a pull request. Each run gets only the one key it needs, and it deploys nothing.
+
 ## What could go wrong
 
 | # | Risk | What limits it | Gap |
