@@ -17,6 +17,10 @@
 #   TOP_K / MAX_ROWS       10 / 50
 #   MAX_QUESTION_CHARS     500
 #   RATE_LIMIT_PER_MIN     10, per client IP
+#   DAILY_LIMIT            80, all callers together; keep it below the model's free daily quota.
+#                          The count starts again when the service restarts
+#   CLIENT_IP_HEADER       header holding the caller's address, set by the proxy in front, e.g.
+#                          cf-connecting-ip behind Cloudflare. Unset: the connecting address
 #   APPLICATIONINSIGHTS_CONNECTION_STRING   optional; enables per-stage traces
 #
 # Logging convention of this repo: never the raw question or prompt -- a
@@ -82,10 +86,11 @@ def _tracer():
     return trace.get_tracer("capstone-rag")
 
 
-def client_ip(request: Request) -> str:
-    # Container Apps ingress sets X-Forwarded-For; the first hop is the caller.
-    fwd = request.headers.get("x-forwarded-for")
-    return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown")
+def client_ip(request: Request, header: str | None) -> str:
+    """The caller's address. Only the configured header is believed: a caller can
+    send any other one, such as X-Forwarded-For, and pretend to be many people."""
+    named = request.headers.get(header) if header else None
+    return named or (request.client.host if request.client else "unknown")
 
 
 def create_app(pipeline=None, env: dict | None = None) -> FastAPI:
@@ -95,6 +100,8 @@ def create_app(pipeline=None, env: dict | None = None) -> FastAPI:
         raise RuntimeError("SERVICE_API_KEY is not set -- refusing to start an unauthenticated endpoint")
     max_chars = int(env.get("MAX_QUESTION_CHARS", "500"))
     limiter = FixedWindowLimiter(int(env.get("RATE_LIMIT_PER_MIN", "10")))
+    daily = FixedWindowLimiter(int(env.get("DAILY_LIMIT", "80")), window_s=24 * 60 * 60)
+    ip_header = env.get("CLIENT_IP_HEADER")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -128,8 +135,11 @@ def create_app(pipeline=None, env: dict | None = None) -> FastAPI:
             raise HTTPException(status_code=401, detail="missing or invalid x-api-key")
         if len(body.question) > max_chars:
             raise HTTPException(status_code=400, detail=f"question longer than {max_chars} characters")
-        if not limiter.allow(client_ip(request)):
+        if not limiter.allow(client_ip(request, ip_header)):
             raise HTTPException(status_code=429, detail="rate limit exceeded")
+        if not daily.allow("everyone"):
+            raise HTTPException(status_code=429, detail="the daily limit for this demo is used up; "
+                                                        "try again tomorrow")
 
         request_id = uuid.uuid4().hex[:12]
         qhash = hashlib.sha256(body.question.encode("utf-8")).hexdigest()[:16]

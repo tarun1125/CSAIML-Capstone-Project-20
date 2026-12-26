@@ -35,6 +35,7 @@ def cards_by_db():
 
 
 CARDS = cards_by_db()
+CARD_DB = METADATA[0]["database"]
 
 
 class FakeRetriever:
@@ -157,6 +158,40 @@ def test_execution_errors_are_data_not_500s():
     assert ans.safe and ans.row_count == 3 and ans.error is None
 
 
+def test_database_error_text_stays_private(caplog):
+    class Broken(dict):
+        def __missing__(self, name):
+            raise RuntimeError("cluster0.secret-host.mongodb.net refused user admin")
+    with caplog.at_level(logging.INFO, logger="service"):
+        ans = make_pipeline([0], "db.x.find({})", mongo=Broken()).answer("q")
+    assert ans.error == "the database could not run this query"
+    assert "RuntimeError" in caplog.text and "secret-host" not in caplog.text
+
+
+@pytest.mark.parametrize("query", ["sorted(list(db.x.find({})))", "len(list(db.x.find({})))", "[list(db.x.find({}))]"])
+def test_a_nested_list_cannot_load_everything(query, monkeypatch):
+    monkeypatch.setattr("service.pipeline.MAX_LOADED", 100)
+    mongo = FakeMongo()  # 200 rows
+    ans = make_pipeline([0], query, mongo=mongo).answer("q")
+    assert ans.safe and ans.rows is None and "more than 100 rows" in ans.error
+    (db,) = mongo.values()
+    assert db.cursors[0].pulled == 101
+
+
+def test_nested_list_still_works_on_small_results():
+    assert make_pipeline([0], "len(list(db.x.find({})))").answer("q").rows == 200
+
+
+def test_values_json_cannot_hold_are_sent_as_text():
+    from bson import Decimal128
+    db = FakeDB([{"price": Decimal128("1.50"), "avg": float("nan"), "n": 2}])
+    mongo = FakeMongo({CARD_DB: db})
+    app = create_app(pipeline=make_pipeline([0], "db.x.find({})", mongo=mongo), env={"SERVICE_API_KEY": "k"})
+    with TestClient(app) as c:
+        r = c.post("/query", json={"question": "q"}, headers={"x-api-key": "k"})
+    assert r.status_code == 200 and r.json()["rows"] == [{"price": "1.50", "avg": "nan", "n": 2}]
+
+
 def test_take_rows_shapes():
     assert take_rows(None, 5) == ([], False)
     assert take_rows({"a": 1}, 5) == ([{"a": 1}], False)
@@ -204,6 +239,30 @@ def test_rate_limit(client):
     h = {"x-api-key": "test-key"}
     codes = [client.post("/query", json={"question": "q"}, headers=h).status_code for _ in range(4)]
     assert codes == [200, 200, 200, 429]
+
+
+def codes_for(env, headers):
+    app = create_app(pipeline=make_pipeline([0], "db.x.count_documents({})"), env={"SERVICE_API_KEY": "k", **env})
+    with TestClient(app) as c:
+        return [c.post("/query", json={"question": "q"}, headers={"x-api-key": "k", **h}).status_code
+                for h in headers]
+
+
+def test_a_made_up_address_does_not_avoid_the_rate_limit():
+    fake = [{"x-forwarded-for": f"1.1.1.{i}", "cf-connecting-ip": f"1.1.1.{i}"} for i in range(3)]
+    assert codes_for({"RATE_LIMIT_PER_MIN": "2"}, fake) == [200, 200, 429]
+    fake = [{"x-forwarded-for": f"1.1.1.{i}", "cf-connecting-ip": "2.2.2.2"} for i in range(3)]
+    assert codes_for({"RATE_LIMIT_PER_MIN": "2", "CLIENT_IP_HEADER": "cf-connecting-ip"}, fake) == [200, 200, 429]
+
+
+def test_callers_behind_the_proxy_are_counted_apart():
+    people = [{"cf-connecting-ip": f"1.1.1.{i}"} for i in range(3)]
+    assert codes_for({"RATE_LIMIT_PER_MIN": "1", "CLIENT_IP_HEADER": "cf-connecting-ip"}, people) == [200] * 3
+
+
+def test_daily_limit_covers_all_callers_together():
+    people = [{"cf-connecting-ip": f"1.1.1.{i}"} for i in range(4)]
+    assert codes_for({"DAILY_LIMIT": "3", "CLIENT_IP_HEADER": "cf-connecting-ip"}, people) == [200, 200, 200, 429]
 
 
 def test_response_shape_and_logs_never_hold_the_question(client, caplog):

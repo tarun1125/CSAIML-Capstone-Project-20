@@ -28,6 +28,8 @@ import contextlib
 import io
 import itertools
 import json
+import logging
+import math
 import time
 from dataclasses import dataclass, field
 from typing import Callable
@@ -40,7 +42,41 @@ from nl2mongo.evaluation.execute_queries import check_query_is_safe, to_json_saf
 from nl2mongo.normalize import normalize  # noqa: E402
 from nl2mongo.paths import RETRIEVAL  # noqa: E402
 
+log = logging.getLogger("service")
+
 DB_POLICIES = ("rank1", "vote")
+# Most rows a query may load into memory at once, as sorted(...) or len(list(...)) do.
+MAX_LOADED = 10_000
+
+
+class TooManyRows(RuntimeError):
+    pass
+
+
+def load_rows(rows=()) -> list:
+    """list(), but it stops instead of filling the memory."""
+    loaded = list(itertools.islice(iter(rows), MAX_LOADED + 1))
+    if len(loaded) > MAX_LOADED:
+        raise TooManyRows
+    return loaded
+
+
+def sort_rows(rows, **options) -> list:
+    return sorted(load_rows(rows), **options)
+
+
+def sendable(value):
+    """to_json_safe() leaves some database values that JSON cannot hold, such as
+    Decimal128 and NaN. Send those as text instead of failing the whole answer."""
+    if isinstance(value, dict):
+        return {str(k): sendable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [sendable(v) for v in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
 
 
 @dataclass
@@ -140,13 +176,18 @@ class RagPipeline:
                     db = self.mongo[database]  # the ONLY name eval() can reach besides builtins it may call
                     result = eval(ans.query, {"__builtins__": {}}, {  # noqa: S307  guarded above
                         "db": db, "None": None, "True": True, "False": False,
-                        "len": len, "sorted": sorted, "list": list, "dict": dict,
+                        "len": len, "sorted": sort_rows, "list": load_rows, "dict": dict,
                     })
                     rows, ans.truncated = take_rows(result, self.max_rows)
-                    ans.rows = to_json_safe(rows)
+                    ans.rows = sendable(to_json_safe(rows))
                     ans.row_count = len(rows) if isinstance(rows, list) else None
+                except TooManyRows:
+                    ans.error = f"the query reads more than {MAX_LOADED} rows at once"
                 except Exception as exc:  # noqa: BLE001 -- surface any failure as data, not a 500
-                    ans.error = f"{type(exc).__name__}: {str(exc)[:300]}"
+                    # The full text can name hosts, users or parts of the question, so it is
+                    # neither returned nor logged.
+                    log.warning("query failed: %s code=%s", type(exc).__name__, getattr(exc, "code", None))
+                    ans.error = "the database could not run this query"
 
         latency["total"] = round((time.perf_counter() - t_total) * 1000, 1)
         return ans

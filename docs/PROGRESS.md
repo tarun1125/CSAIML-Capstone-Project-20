@@ -16,7 +16,7 @@ Tick a box only when its "Done when" is true. **You** = Tarun, **Claude** = done
 | Langfuse, Grafana | **Missing** | The service can only trace to Azure today |
 | Deploy workflow | **Missing** | Only the Groq and Gemini keys are saved in GitHub; the other secrets are still needed |
 | VM, domain, read-only database login | **Not confirmed** | Only you can see these accounts |
-| Safety for public use | **Not ready** | See step 2 |
+| Safety for public use | **Service fixed** | Step 2 is done; the public demo page is still to come (step 3) |
 
 ## What I need from you
 
@@ -26,14 +26,14 @@ Never paste a key, password or login into a chat or a file in this repo. Put the
 
 - [x] Merge PR 26 and PR 27.
 - [x] Save the Groq and Gemini keys in GitHub. Only `GROQ_API_KEY1` and `GEMINI_API_KEY` are used; `GROQ_API_KEY2` is not.
-- [ ] **Merge the comparison workflow.** GitHub can only start it once it is on `main`.
+- [x] Merge the comparison workflow (PR 28).
 - [ ] **Send the daily limits:** each account's free requests and tokens per day, from its dashboard. Those numbers are not secret.
 
 **Before step 5 (go live)**
 
 - [ ] **Oracle VM:** Ubuntu, Arm (A1), 2 CPUs and 12 GB, with a reserved public IP. Allow SSH with a key only. Open no web ports; the tunnel does not need them.
 - [ ] **Atlas:** create a new login that can only read the 23 project databases, and add the VM's IP to the allowlist. Do not reuse the admin login.
-- [ ] **Domain:** buy it and add it to Cloudflare. This is the only step that costs money, and it can wait until the rest works.
+- [ ] **Public link:** a domain on Cloudflare (a yearly fee), or Tailscale Funnel (free, `ts.net` address). Decide at launch; testing uses a free Cloudflare quick tunnel.
 - [ ] **Accounts:** a Cloudflare tunnel, a Langfuse project and a Grafana Cloud stack, all on free plans.
 - [ ] **GitHub secrets:** I will give you the exact list of names with step 5.
 
@@ -54,11 +54,11 @@ The 240 practice questions are the validation set. The 304 test questions are on
 
 ### 2. Make it safe for the public (Claude, can start now)
 
-- [ ] Use Cloudflare's visitor address for the rate limit. Today a caller can fake theirs.
-- [ ] Add a total daily limit, set below the real free quota.
-- [ ] Hide raw database errors from callers.
-- [ ] Close the known gaps in the query check: nested pipeline steps, and nested `list(...)` that loads everything (`docs/SECURITY.md`, risks 2 and 3).
-- [ ] Return a clear message when a row holds a value that cannot be sent (Decimal128 or NaN). Today it is a plain server error.
+- [x] Believe only the proxy's address header in the rate limit (`CLIENT_IP_HEADER`), so a caller cannot fake theirs.
+- [x] Add a total daily limit (`DAILY_LIMIT`, 80). Adjust it when the real free quota is known.
+- [x] Hide raw database errors from callers.
+- [x] Close the known gaps in the query check: nested pipeline steps, and nested `list(...)` that loads everything (`docs/SECURITY.md`, risks 2 and 3).
+- [x] Send Decimal128 and NaN values as text. They used to cause a plain server error.
 - Done when each has a test that fails without the fix.
 
 ### 3. Package it (Claude, first build on the VM)
@@ -94,5 +94,6 @@ The 240 practice questions are the validation set. The 304 test questions are on
 
 ## Log
 
+- **2026-12-26:** Groq answered 5 of 5 practice questions; the full run is started. `gemini-3.8-flash` gave no answer in 10 tries, so two other Gemini models are added to the test. Safety fixes written.
 - **2026-12-26:** readiness checked, this file created. PR 26 and PR 27 merged, keys saved in GitHub, comparison workflow written.
 - **2026-12-25:** practice questions (PR 26) and Groq/Gemini client (PR 27) opened.

@@ -1,6 +1,6 @@
 # Security
 
-**The main danger:** a model writes code, and we run it with Python's `eval()` against a real database (`src/nl2mongo/evaluation/execute_queries.py:279-283`, `apps/service/pipeline.py:141`). Most controls exist because of this.
+**The main danger:** a model writes code, and we run it with Python's `eval()` against a real database (`src/nl2mongo/evaluation/execute_queries.py:292-296`, `apps/service/pipeline.py:177`). Most controls exist because of this.
 
 ## What we protect
 
@@ -16,7 +16,7 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 
 ## Controls in place
 
-**Every generated query,** in all three entry points, passes one check first (`src/nl2mongo/evaluation/execute_queries.py:238-276`). **It has had holes before (risk 1), so do not treat it as a guarantee.** It:
+**Every generated query,** in all three entry points, passes one check first (`src/nl2mongo/evaluation/execute_queries.py:251-289`). **It has had holes before (risk 1), so do not treat it as a guarantee.** It:
 
 - allows only listed read methods and names (`:49-57`, `:251-259`)
 - allows only the syntax that saved queries use, and only direct calls (`:200-235`)
@@ -28,11 +28,11 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 
 **The API service adds** (`apps/service/app.py`, `apps/service/pipeline.py`):
 
-- an API key, and it will not start without one (`apps/service/app.py:93-95`, `:127`)
-- a 500-character question limit, and 10 requests a minute per caller (`apps/service/app.py:96-97`, `:129-132`)
-- a list of 23 allowed databases; an empty list stops startup (`apps/service/pipeline.py:99-103`)
-- `eval()` without Python's built-in functions (`apps/service/pipeline.py:141-144`)
-- logs that hold a fingerprint of the question, not its text (`apps/service/app.py:135-144`)
+- an API key, and it will not start without one (`apps/service/app.py:98-100`, `:134`)
+- a 500-character question limit, 10 requests a minute per caller, and 80 a day for all callers together (`apps/service/app.py:101-103`, `:136-142`)
+- a list of 23 allowed databases; an empty list stops startup (`apps/service/pipeline.py:135-139`)
+- `eval()` without Python's built-in functions (`apps/service/pipeline.py:177-180`)
+- logs that hold a fingerprint of the question, not its text (`apps/service/app.py:144-154`)
 
 **The deployed version also had** a read-only database user, one allowed client IP, one fixed outgoing IP and keys held in Key Vault (`README.md:557-569`). These were settings in Azure and Atlas. They no longer exist (`docs/AZURE-PLAN.md:613-614`), so a new deployment must set them up again.
 
@@ -44,13 +44,13 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 
 | # | Risk | What limits it | Gap |
 |---|---|---|---|
-| 1 | **A generated query writes to or deletes data** | The check. Until 2026-12-25 it missed write methods that were not called directly; that is fixed and tested (`src/nl2mongo/evaluation/execute_queries.py:207-235`). A read-only database user, when deployed | **Local runs use the login described as admin**, so the check is the only barrier (`src/nl2mongo/atlas_env.py:86-94`). This was not the first hole found in it (`README.md:727-737`), so assume there may be more |
-| 2 | Pipeline steps outside the approved list get through | Writes and JavaScript are still blocked at any depth | The step list is only checked on a plainly written, top-level pipeline. `$currentOp` nested in `$facet` passed on 2026-12-25 (`src/nl2mongo/evaluation/execute_queries.py:152-174`) |
-| 3 | A huge result fills memory | 50-row limit in the service | A plain outer `list(...)` is removed first, but a nested one, such as inside `sorted()`, loads everything before the limit applies (`apps/service/pipeline.py:63-75`, `:131`). Benchmark and demo have no limit |
-| 4 | A slow query ties up the database | Time limits: 60 s locally, 15 s in the service (`src/nl2mongo/atlas_env.py:37`, `apps/service/pipeline.py:193`) | No limit on the database side (`src/nl2mongo/atlas_env.py:14-25`) |
+| 1 | **A generated query writes to or deletes data** | The check. Until 2026-12-25 it missed write methods that were not called directly; that is fixed and tested (`src/nl2mongo/evaluation/execute_queries.py:220-248`). A read-only database user, when deployed | **Local runs use the login described as admin**, so the check is the only barrier (`src/nl2mongo/atlas_env.py:86-94`). This was not the first hole found in it (`README.md:727-737`), so assume there may be more |
+| 2 | Pipeline steps outside the approved list get through | Every step is checked, including pipelines inside `$facet`, `$lookup` and `$unionWith`; a pipeline that is not written out plainly is refused. Fixed and tested on 2026-12-26 (`src/nl2mongo/evaluation/execute_queries.py:150-190`) | Holes have been found here before, so assume there may be more |
+| 3 | A huge result fills memory | In the service, 50 rows, and at most 10,000 loaded by one `list(...)` or `sorted(...)` inside a query (`apps/service/pipeline.py:52-66`, `:99-111`) | The limit counts rows, not bytes, and a list inside a list can return up to 10,000. Benchmark and demo have no limit |
+| 4 | A slow query ties up the database | Time limits: 60 s locally, 15 s in the service (`src/nl2mongo/atlas_env.py:37`, `apps/service/pipeline.py:234`) | No limit on the database side (`src/nl2mongo/atlas_env.py:14-25`) |
 | 5 | Someone else on the network uses the demo | Allowed-database list (`apps/demo/live_inference.py:338-346`); running queries is off by default in the live tab and the Azure tab (`apps/demo/app.py:236`) | The demo has no login and listens on every network interface by default (`apps/demo/live_inference.py:334-337`), so anyone who can reach it can tick the box |
-| 6 | A caller avoids the rate limit | API key; one allowed IP when deployed | The limiter trusts an address header that a caller may be able to set (`apps/service/app.py:85-88`), and is marked a placeholder (`:48-54`) |
-| 7 | Error text reveals internals | Cut to 300 characters | Database errors go back to the caller (`apps/service/pipeline.py:148-149`) |
+| 6 | A caller avoids the rate limit | API key; a daily limit for all callers together; only the address header named in `CLIENT_IP_HEADER` is believed (`apps/service/app.py:89-93`) | The header is only safe when the service can be reached through the proxy alone. Counts start again on a restart, and the limiter is marked a placeholder (`:52-58`) |
+| 7 | Error text reveals internals | The service returns a general message and logs only the error type (`apps/service/pipeline.py:184-190`) | The demo still shows the full error |
 | 8 | Questions end up in logs | The service stores a fingerprint only | The demo logs up to 80 characters of each question (`apps/demo/live_inference.py:155`) |
 | 9 | Data is wiped by a command | — | `atlas_verify_and_load.py --load --force` empties each collection before reloading it (`:61-67`) |
 | 10 | Results are overwritten by accident | Git history, and a check that fails if a frozen file changes (`scripts/frozen.sha256`) | Several scripts write to committed files by default (`CLAUDE.md`) |
