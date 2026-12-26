@@ -152,6 +152,34 @@ def test_python_escape_rejected(query):
     assert_rejected(query)
 
 
+# ---------------------------------------------------------------------------
+# A stage that is not on the approved list, hidden in an inner or unusual pipeline.
+# $currentOp shows what other users are running. All were accepted until 2026-12-26.
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("query", [
+    'db.c.aggregate([{"$facet": {"a": [{"$currentOp": {}}]}}])',
+    'db.c.aggregate([{"$lookup": {"from": "o", "pipeline": [{"$currentOp": {}}], "as": "x"}}])',
+    'db.c.aggregate([{"$unionWith": {"coll": "o", "pipeline": [{"$currentOp": {}}]}}])',
+    'db.c.aggregate([{"$facet": {"a": [{"$lookup": {"from": "o", "pipeline": [{"$indexStats": {}}], "as": "x"}}]}}])',
+    'db.c.aggregate(pipeline=[{"$currentOp": {}}])',
+    'db.c.aggregate([{"$match": {}}] + [{"$currentOp": {}}])',
+    'db.c.aggregate(list([{"$currentOp": {}}]))',
+])
+def test_unapproved_stage_rejected_wherever_it_is(query):
+    assert_rejected(query)
+
+
+@pytest.mark.parametrize("query", [
+    'db.c.aggregate([{"$facet": {"a": [{"$match": {"x": 1}}], "b": [{"$count": "n"}]}}])',
+    'db.c.aggregate([{"$lookup": {"from": "o", "let": {"i": "$i"}, "pipeline": [{"$match": {}}], "as": "x"}}])',
+    'db.c.aggregate([{"$unionWith": "o"}])',
+    'db.c.aggregate(pipeline=[{"$match": {}}])',
+])
+def test_approved_inner_pipelines_still_allowed(query):
+    assert_allowed(query)
+
+
 def test_syntax_error_is_rejected_not_raised():
     ok, reason = check_query_is_safe("db.c.find({")
     assert not ok

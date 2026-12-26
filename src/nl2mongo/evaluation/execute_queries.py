@@ -79,16 +79,14 @@ SAFE_PIPELINE_STAGES = {
     # check_query_is_safe() over every stored query. $unionWith reads a second
     # collection (it is the only way to express SQL's UNION in an aggregation
     # pipeline); $setWindowFields computes window functions. Neither writes.
-    # A $unionWith sub-pipeline is not walked by _check_pipeline_stages(), but
-    # _check_forbidden_operators() above walks every dict at every depth, so a
-    # $out/$merge/$where hidden inside one is still rejected.
+    # _check_pipeline() below also checks the stages inside a $unionWith.
     "$unionWith", "$setWindowFields",
 }
 
 
 # Operators that execute server-side JavaScript or otherwise escape the
 # read-only contract, wherever they appear. _check_pipeline_stages() below
-# only inspects the top-level stage keys of an aggregate() pipeline, so a
+# only inspects the stage keys of an aggregate() pipeline, so a
 # $where nested inside a find() FILTER -- db.x.find({"$where": "..."}) --
 # went straight through it: not an aggregate() call, and just a literal dict
 # as far as the outer AST allowlist is concerned. Found by tests/test_scoring.py
@@ -149,31 +147,46 @@ def _check_forbidden_operators(tree) -> tuple[bool, str]:
     return True, ""
 
 
+def _check_pipeline(node) -> tuple[bool, str]:
+    """Check one pipeline and every pipeline inside it. Anything that is not
+    plainly a list of {...} stages is refused, because it cannot be read here."""
+    if not (isinstance(node, ast.List) and all(isinstance(stage, ast.Dict) for stage in node.elts)):
+        return False, "pipeline is not a plain list of stages"
+    for stage in node.elts:
+        for key_node, value in zip(stage.keys, stage.values):
+            # _check_forbidden_operators() already refused keys that are not plain text.
+            key = key_node.value
+            if key.startswith("$") and key not in SAFE_PIPELINE_STAGES:
+                return False, f"unsafe pipeline stage: {key}"
+            inner = []
+            if key == "$facet":
+                if not isinstance(value, ast.Dict):
+                    return False, "$facet is not written out plainly"
+                inner = value.values
+            elif key in ("$lookup", "$unionWith") and not isinstance(value, ast.Constant):
+                if not isinstance(value, ast.Dict):
+                    return False, f"{key} is not written out plainly"
+                inner = [v for k, v in zip(value.keys, value.values) if k.value == "pipeline"]
+            for pipeline in inner:
+                ok, reason = _check_pipeline(pipeline)
+                if not ok:
+                    return False, reason
+    return True, ""
+
+
 def _check_pipeline_stages(tree) -> tuple[bool, str]:
-    """Finding 7: inspect aggregate() pipeline contents for dangerous stages.
-    Walks the AST looking for aggregate() calls whose first positional arg
-    is a list of dicts, then checks every dict-key against SAFE_PIPELINE_STAGES.
-    Rejects $merge, $out, $where, $function, $accumulator etc. that could
-    write data or execute arbitrary JS against the live Atlas cluster."""
+    """Finding 7: every stage of every aggregate() call must be in
+    SAFE_PIPELINE_STAGES, including the pipelines nested in $facet, $lookup and
+    $unionWith. Until 2026-12-26 only a plainly written outer pipeline was
+    checked, so $currentOp inside $facet, or in pipeline=[...], got through."""
     for node in ast.walk(tree):
-        if not (isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "aggregate"
-                and node.args):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "aggregate"):
             continue
-        pipeline_arg = node.args[0]
-        if not isinstance(pipeline_arg, ast.List):
-            continue
-        for stage_node in pipeline_arg.elts:
-            if not isinstance(stage_node, ast.Dict):
-                continue
-            for key_node in stage_node.keys:
-                if key_node is None:
-                    continue  # **-unpacking, reject
-                if isinstance(key_node, ast.Constant) and isinstance(key_node.value, str):
-                    stage_key = key_node.value
-                    if stage_key.startswith("$") and stage_key not in SAFE_PIPELINE_STAGES:
-                        return False, f"unsafe pipeline stage: {stage_key}"
+        for pipeline in node.args[:1] + [k.value for k in node.keywords if k.arg in ("pipeline", None)]:
+            ok, reason = _check_pipeline(pipeline)
+            if not ok:
+                return False, reason
     return True, ""
 
 

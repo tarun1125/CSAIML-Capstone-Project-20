@@ -20,8 +20,8 @@ graph LR
 | Build the prompt | `src/nl2mongo/rag/build_prompts.py:364` | Examples plus that database's full schema |
 | Generate | `src/nl2mongo/rag/generate_rag_mlx.py`, `src/nl2mongo/rag/aoai_client.py:80`, `src/nl2mongo/rag/hosted_client.py` | Local Qwen 1.5B, gpt-4o, or Groq/Gemini (not measured yet) |
 | Normalise | `normalize.py` | Turns Mongo-shell habits into valid Python |
-| Safety check | `src/nl2mongo/evaluation/execute_queries.py:238` | See `docs/SECURITY.md` |
-| Score | `src/nl2mongo/evaluation/execute_queries.py:396` | Compares rows, ignoring order and, as a fallback, column names (`:417-430`) |
+| Safety check | `src/nl2mongo/evaluation/execute_queries.py:251` | See `docs/SECURITY.md` |
+| Score | `src/nl2mongo/evaluation/execute_queries.py:409` | Compares rows, ignoring order and, as a fallback, column names (`:430-443`) |
 
 The other two approaches skip retrieval. The baseline sees every schema at once (`generate_baseline_mlx.py`). The fine-tuned model uses a trained adapter (`src/nl2mongo/fine_tuning/generate_predictions_23db.py`).
 
@@ -37,7 +37,7 @@ The other two approaches skip retrieval. The baseline sees every schema at once 
 | One software stack (MLX) for all small-model runs | Mixing stacks once reversed the conclusion | `README.md:112-131` |
 | Keep the test set fixed and only add to it | Results stay comparable; no overlap with the examples | `README.md:107-110` |
 | Exact search, not approximate | Only 1,213 examples, so exact is cheap and removes a variable | `docs/AZURE-PLAN.md:217-219` |
-| Benchmark default stays "vote"; the service uses "closest example" | The closest example scored higher (+6, one of them a random tie; 0 lost), but changing the default means regenerating published files. The write-up recommends switching (`docs/FINDING-rank1-vote.md:217`); this is still open | `docs/FINDING-rank1-vote.md:138-142`, `README.md:280-281`, `apps/service/pipeline.py:198` |
+| Benchmark default stays "vote"; the service uses "closest example" | The closest example scored higher (+6, one of them a random tie; 0 lost), but changing the default means regenerating published files. The write-up recommends switching (`docs/FINDING-rank1-vote.md:217`); this is still open | `docs/FINDING-rank1-vote.md:138-142`, `README.md:280-281`, `apps/service/pipeline.py:239` |
 | Keep foreign-key notes in prompts | No measurable effect either way (142 vs 141) | `README.md:171-176` |
 | Fine-tune for 1,000 steps, not 200 | 200 covered under one pass of the larger data: 73 → 103 correct | `README.md:425-439` |
 | Group training schemas so look-alike databases are apart | The model mixed up their field names | `README.md:441-452` |
