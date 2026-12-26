@@ -43,7 +43,7 @@ EMBEDDER_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "voc
                   "special_tokens_map.json", "model.safetensors"]
 
 # Deleting tests must not make the run greener. Raise this when tests are added.
-MIN_TESTS = 224
+MIN_TESTS = 239
 
 # Every full-size (304 question) run whose rows were saved:
 #   raw model output, cleaned queries, scored rows, published number correct
@@ -386,6 +386,8 @@ SECRET_DETECTORS = [
 # Formats this project uses that the library does not know.
 PROJECT_SECRETS = {
     "Hugging Face token": re.compile(r"\bhf_[A-Za-z0-9]{30,}"),
+    "Groq key": re.compile(r"\bgsk_[A-Za-z0-9]{30,}"),
+    "Google API key": re.compile(r"\bAIza[A-Za-z0-9_-]{35}"),
     "Azure OpenAI key": re.compile(r"\b[A-Za-z0-9]{32,}(?:AAAB|AAAA|ACYe|ACHY)[A-Za-z0-9]{10,}\b"),
     "Azure Search key": re.compile(r"\b[A-Za-z0-9]{42}AzSe[A-Za-z0-9]{6}\b"),
     "value given to a password, key or token setting": re.compile(

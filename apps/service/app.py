@@ -8,6 +8,10 @@
 # Configuration is environment only (Container Apps sets it; locally, export it
 # or rely on azure.env / atlas-credentials.env for the Azure/Atlas parts):
 #   SERVICE_API_KEY        required; requests without it get 401
+#   GENERATOR              azure (default, gpt-4o) | hosted (Groq and/or Gemini)
+#   HOSTED_MODELS          for hosted: main model first, then backups, e.g.
+#                          groq:openai/gpt-oss-120b,gemini:gemini-3.8-flash
+#   GROQ_API_KEY / GEMINI_API_KEY   for the providers in HOSTED_MODELS
 #   RETRIEVER              azure-vector (default) | azure-hybrid | faiss
 #   DB_POLICY              rank1 (default, best measured) | vote
 #   TOP_K / MAX_ROWS       10 / 50
@@ -30,6 +34,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
+
+from nl2mongo.rag.hosted_client import ModelsUnavailable
 
 log = logging.getLogger("service")
 
@@ -127,7 +133,12 @@ def create_app(pipeline=None, env: dict | None = None) -> FastAPI:
 
         request_id = uuid.uuid4().hex[:12]
         qhash = hashlib.sha256(body.question.encode("utf-8")).hexdigest()[:16]
-        ans = app.state.pipeline.answer(body.question, execute=body.execute)
+        try:
+            ans = app.state.pipeline.answer(body.question, execute=body.execute)
+        except ModelsUnavailable as exc:
+            log.warning("request=%s q_sha256=%s no model available", request_id, qhash)
+            raise HTTPException(status_code=503, detail="the free model quota is used up or the model is down; "
+                                                        "try again later") from exc
         log.info("request=%s q_sha256=%s db=%s safe=%s rows=%s error=%s latency_ms=%s",
                  request_id, qhash, ans.database, ans.safe, ans.row_count,
                  bool(ans.error), ans.latency_ms)

@@ -6,7 +6,8 @@
 # IMPORT, DON'T COPY. Every step is the benchmark's own code: embed_utils.embed,
 # nl2mongo.rag.retrievers, build_prompts.majority_vote_database / build_system_prompt,
 # nl2mongo.rag.aoai_client.complete (the G1 call), normalize.normalize, and
-# nl2mongo.evaluation.execute_queries' guard. The configuration served by default is the
+# nl2mongo.evaluation.execute_queries' guard. GENERATOR=hosted swaps in Groq or Gemini
+# (nl2mongo.rag.hosted_client), not yet measured. The configuration served by default is the
 # best one measured: gpt-4o + rank-1 database policy (212/304,
 # docs/FINDING-azure-generator.md §3.1).
 #
@@ -151,14 +152,29 @@ class RagPipeline:
         return ans
 
 
+def build_generator(env: dict) -> Callable:
+    """GENERATOR=azure is the measured gpt-4o call; hosted is Groq and/or Gemini."""
+    name = env.get("GENERATOR", "azure")
+    if name == "azure":
+        from nl2mongo.rag.aoai_client import AoaiClient, complete, load_aoai_settings  # noqa: PLC0415
+
+        aoai = AoaiClient(load_aoai_settings())
+        return lambda system_prompt, question: complete(aoai, system_prompt, question)
+    if name == "hosted":
+        from nl2mongo.rag.hosted_client import HostedClient, parse_models  # noqa: PLC0415
+
+        return HostedClient(parse_models(env.get("HOSTED_MODELS", "")), env).complete
+    raise ValueError(f"unknown GENERATOR {name!r}")
+
+
 def build_pipeline_from_env(env: dict, tracer=None) -> RagPipeline:
     """Production wiring. Heavy imports stay here so tests never pay for them."""
     from nl2mongo.atlas_env import connect  # noqa: PLC0415
-    from nl2mongo.rag.aoai_client import AoaiClient, complete, load_aoai_settings  # noqa: PLC0415
     from nl2mongo.rag.embed_utils import embed, get_embedder  # noqa: PLC0415
     from nl2mongo.rag.retrievers import AzureSearchRetriever, AZURE_MODES, FaissRetriever, load_azure_settings  # noqa: PLC0415
     from nl2mongo.rag.schema_cards import build_cards  # noqa: PLC0415
 
+    generate = build_generator(env)  # first, so a missing key fails at once
     get_embedder()  # load MiniLM now, not on the first request
     metadata = json.loads((RETRIEVAL / "fewshot_metadata.json").read_text(encoding="utf-8"))
     cards_by_db: dict = {}
@@ -174,12 +190,11 @@ def build_pipeline_from_env(env: dict, tracer=None) -> RagPipeline:
     else:
         raise ValueError(f"unknown RETRIEVER {retriever_name!r}")
 
-    aoai = AoaiClient(load_aoai_settings())
     mongo = connect(socket_timeout_ms=int(env.get("MONGO_SOCKET_TIMEOUT_MS", "15000")), verbose=False)
 
     return RagPipeline(
         embed=embed, retriever=retriever, metadata=metadata, cards_by_db=cards_by_db,
-        generate=lambda system_prompt, question: complete(aoai, system_prompt, question),
+        generate=generate,
         mongo_client=mongo, db_policy=env.get("DB_POLICY", "rank1"),
         top_k=int(env.get("TOP_K", "10")), max_rows=int(env.get("MAX_ROWS", "50")), tracer=tracer,
     )
