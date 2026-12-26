@@ -112,24 +112,22 @@ def take_rows(result, max_rows: int):
 
 
 class _Timer:
-    def __init__(self, latency: dict, tracer):
-        self.latency, self.tracer = latency, tracer
+    def __init__(self, latency: dict):
+        self.latency = latency
 
     @contextlib.contextmanager
     def stage(self, name: str):
-        span_cm = self.tracer.start_as_current_span(name) if self.tracer else contextlib.nullcontext()
         t0 = time.perf_counter()
-        with span_cm:
-            try:
-                yield
-            finally:
-                self.latency[name] = round((time.perf_counter() - t0) * 1000, 1)
+        try:
+            yield
+        finally:
+            self.latency[name] = round((time.perf_counter() - t0) * 1000, 1)
 
 
 class RagPipeline:
     def __init__(self, *, embed: Callable, retriever, metadata: list[dict], cards_by_db: dict,
                  generate: Callable, mongo_client, db_policy: str = "rank1", top_k: int = 10,
-                 max_rows: int = 50, tracer=None):
+                 max_rows: int = 50):
         if db_policy not in DB_POLICIES:
             raise ValueError(f"db_policy must be one of {DB_POLICIES}")
         self.allowed_databases = frozenset(cards_by_db)
@@ -139,11 +137,11 @@ class RagPipeline:
             raise RuntimeError("no schema cards loaded -- refusing to start without a database allowlist")
         self.embed, self.retriever, self.metadata = embed, retriever, metadata
         self.cards_by_db, self.generate, self.mongo = cards_by_db, generate, mongo_client
-        self.db_policy, self.top_k, self.max_rows, self.tracer = db_policy, top_k, max_rows, tracer
+        self.db_policy, self.top_k, self.max_rows = db_policy, top_k, max_rows
 
     def answer(self, question: str, execute: bool = True) -> Answer:
         latency: dict = {}
-        timer = _Timer(latency, self.tracer)
+        timer = _Timer(latency)
         t_total = time.perf_counter()
 
         with timer.stage("embed"):
@@ -208,7 +206,7 @@ def build_generator(env: dict) -> Callable:
     raise ValueError(f"unknown GENERATOR {name!r}")
 
 
-def build_pipeline_from_env(env: dict, tracer=None) -> RagPipeline:
+def build_pipeline_from_env(env: dict) -> RagPipeline:
     """Production wiring. Heavy imports stay here so tests never pay for them."""
     from nl2mongo.atlas_env import connect  # noqa: PLC0415
     from nl2mongo.rag.embed_utils import embed, get_embedder  # noqa: PLC0415
@@ -237,5 +235,5 @@ def build_pipeline_from_env(env: dict, tracer=None) -> RagPipeline:
         embed=embed, retriever=retriever, metadata=metadata, cards_by_db=cards_by_db,
         generate=generate,
         mongo_client=mongo, db_policy=env.get("DB_POLICY", "rank1"),
-        top_k=int(env.get("TOP_K", "10")), max_rows=int(env.get("MAX_ROWS", "50")), tracer=tracer,
+        top_k=int(env.get("TOP_K", "10")), max_rows=int(env.get("MAX_ROWS", "50")),
     )

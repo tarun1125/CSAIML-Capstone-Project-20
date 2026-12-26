@@ -1,5 +1,7 @@
 # Deployment progress
 
+**Now: running on Tarun's Mac first** (`scripts/run_local.py`). Oracle's free Arm servers in Hyderabad had no space on 2026-12-26, even at 1 CPU and 6 GB, so the server waits.
+
 Goal: a public demo on an Oracle Cloud free VM, using Docker, Groq/Gemini, Langfuse, Grafana Cloud and a Cloudflare tunnel. No Kubernetes.
 
 Tick a box only when its "Done when" is true. **You** = Tarun, **Claude** = done in a session. Last checked: 2026-12-26.
@@ -12,7 +14,7 @@ Tick a box only when its "Done when" is true. **You** = Tarun, **Claude** = done
 | Groq/Gemini client | **Built, never called for real** | Tests use fake replies. Keys are saved in GitHub, accuracy unknown |
 | Pull requests | **Merged** | PR 26 (practice questions) and PR 27 (Groq/Gemini client) |
 | Containers, `compose.yaml` | **Written** | `.github/workflows/containers.yml` builds and starts them on an Arm machine for every change. Not yet run on the real server |
-| Langfuse, Grafana | **Missing** | The service can only trace to Azure today |
+| Langfuse, Grafana | **Written, never sent to the real tools** | `apps/service/monitoring.py`. Tests read what is sent with a fake Langfuse and Grafana |
 | Deploy workflow | **Missing** | Only the Groq and Gemini keys are saved in GitHub; the other secrets are still needed |
 | VM, domain, read-only database login | **Not confirmed** | Only you can see these accounts |
 | Safety for public use | **Service fixed** | Step 2 is done; the public demo page is still to come (step 3) |
@@ -70,8 +72,9 @@ The 240 practice questions are the validation set. The 304 test questions are on
 
 ### 4. See what it is doing (Claude)
 
-- [ ] Langfuse: question, generated query, model, tokens and timings. Never database rows.
-- [ ] Grafana: request count, errors, speed, quota used; alerts for "down" and "quota nearly used up". Logs keep only a fingerprint of the question.
+- [x] Send to Langfuse: question, generated query, model, tokens and timings. Never database rows.
+- [x] Send to Grafana: counts by result, speed, tokens, daily limit used, database up or down, logs.
+- [ ] Grafana dashboard and alerts for "down" and "quota nearly used up", once real numbers arrive. Logs keep only a fingerprint of the question.
 - Done when one test question shows up in both.
 
 ### 5. Go live (both)
@@ -94,6 +97,7 @@ The 240 practice questions are the validation set. The 304 test questions are on
 
 ## Log
 
+- **2026-12-26:** Server put on hold; the page and API can run on the Mac with one command. Monitoring written; it replaces the Azure tracing.
 - **2026-12-26:** Containers written. Groq's rules forbid using several accounts to get past a limit, so only one Groq key is used. On the first 105 practice questions Groq got 79 right and the small Qwen model 49.
 - **2026-12-26:** Groq answered 5 of 5 practice questions; the full run is started. `gemini-3.8-flash` gave no answer in 10 tries, so two other Gemini models are added to the test. Safety fixes written.
 - **2026-12-26:** readiness checked, this file created. PR 26 and PR 27 merged, keys saved in GitHub, comparison workflow written.
