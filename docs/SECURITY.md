@@ -28,11 +28,11 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 
 **The API service adds** (`apps/service/app.py`, `apps/service/pipeline.py`):
 
-- an API key, and it will not start without one (`apps/service/app.py:98-100`, `:134`)
-- a 500-character question limit, 10 requests a minute per caller, and 80 a day for all callers together (`apps/service/app.py:101-103`, `:136-142`)
+- an API key, and it will not start without one (`apps/service/app.py:122-124`, `:159`)
+- a 500-character question limit, 10 requests a minute per caller, and 80 a day for all callers together (`apps/service/app.py:125-127`, `:161-174`)
 - a list of 23 allowed databases; an empty list stops startup (`apps/service/pipeline.py:135-139`)
 - `eval()` without Python's built-in functions (`apps/service/pipeline.py:177-180`)
-- logs that hold a fingerprint of the question, not its text (`apps/service/app.py:144-154`)
+- logs that hold a fingerprint of the question, not its text (`apps/service/app.py:166-183`). Good answers are kept in memory, with their questions, until the service restarts (`:78-99`)
 
 **The deployed version also had** a read-only database user, one allowed client IP, one fixed outgoing IP and keys held in Key Vault (`README.md:557-569`). These were settings in Azure and Atlas. They no longer exist (`docs/AZURE-PLAN.md:613-614`), so a new deployment must set them up again.
 
@@ -49,7 +49,7 @@ The repo is **public** (`docs/AZURE-PLAN.md:121`). Anything committed is visible
 | 3 | A huge result fills memory | In the service, 50 rows, and at most 10,000 loaded by one `list(...)` or `sorted(...)` inside a query (`apps/service/pipeline.py:52-66`, `:99-111`) | The limit counts rows, not bytes, and a list inside a list can return up to 10,000. Benchmark and demo have no limit |
 | 4 | A slow query ties up the database | Time limits: 60 s locally, 15 s in the service (`src/nl2mongo/atlas_env.py:37`, `apps/service/pipeline.py:234`) | No limit on the database side (`src/nl2mongo/atlas_env.py:14-25`) |
 | 5 | Someone else on the network uses the demo | Allowed-database list (`apps/demo/live_inference.py:338-346`); running queries is off by default in the live tab and the Azure tab (`apps/demo/app.py:236`) | The demo has no login and listens on every network interface by default (`apps/demo/live_inference.py:334-337`), so anyone who can reach it can tick the box |
-| 6 | A caller avoids the rate limit | API key; a daily limit for all callers together; only the address header named in `CLIENT_IP_HEADER` is believed (`apps/service/app.py:89-93`) | The header is only safe when the service can be reached through the proxy alone. Counts start again on a restart, and the limiter is marked a placeholder (`:52-58`) |
+| 6 | A caller avoids the rate limit | API key; a daily limit for all callers together; only the address header named in `CLIENT_IP_HEADER` is believed (`apps/service/app.py:113-117`) | The header is only safe when the service can be reached through the proxy alone. Counts start again on a restart, and the limiter is marked a placeholder (`:52-58`) |
 | 7 | Error text reveals internals | The service returns a general message and logs only the error type (`apps/service/pipeline.py:184-190`) | The demo still shows the full error |
 | 8 | Questions end up in logs | The service stores a fingerprint only | The demo logs up to 80 characters of each question (`apps/demo/live_inference.py:155`) |
 | 9 | Data is wiped by a command | — | `atlas_verify_and_load.py --load --force` empties each collection before reloading it (`:61-67`) |

@@ -11,7 +11,7 @@ azure.env
 # Not needed at serve time. data/retrieval/schema_cards.json covers every database, so
 # the raw dumps under database/ can stay out (nl2mongo.rag.schema_cards falls back).
 .git/
-.venv/
+.venv*/
 __pycache__/
 *.pyc
 _to_delete/
