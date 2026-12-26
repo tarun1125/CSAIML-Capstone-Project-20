@@ -1,0 +1,81 @@
+# The public demo on one server: visitor -> tunnel -> demo -> api -> model and Atlas.
+#
+#   cp deploy.env.example deploy.env     # fill in; it is never committed
+#   docker compose --env-file deploy.env --profile quick up -d --build    # temporary link, for testing
+#   docker compose --env-file deploy.env --profile named up -d --build    # fixed link on your own domain
+#   docker compose logs quick-tunnel                                      # shows the temporary link
+#
+# No port is opened on the server: only the tunnel reaches the page, and only the page
+# reaches the API. Each container gets only the secrets it needs.
+
+x-common: &common
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+
+services:
+  api:
+    <<: *common
+    build: {context: ., dockerfile: apps/service/Dockerfile}
+    networks: [inside]
+    mem_limit: 1500m
+    environment:
+      SERVICE_API_KEY: ${SERVICE_API_KEY:?}
+      MONGODB_URI: ${MONGODB_URI:?}
+      GENERATOR: hosted
+      HOSTED_MODELS: ${HOSTED_MODELS:?}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      RETRIEVER: faiss
+      DAILY_LIMIT: ${DAILY_LIMIT:-80}
+      # Safe to believe: only the demo page can reach this service.
+      CLIENT_IP_HEADER: x-visitor-ip
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      start_interval: 3s
+
+  demo:
+    <<: *common
+    build: {context: apps/demo}
+    networks: [inside, outside]
+    mem_limit: 512m
+    depends_on: {api: {condition: service_healthy}}
+    environment:
+      SERVICE_URL: http://api:8000
+      SERVICE_API_KEY: ${SERVICE_API_KEY:?}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8501/_stcore/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+
+  quick-tunnel:
+    <<: *common
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: [quick]
+    networks: [outside]
+    mem_limit: 128m
+    depends_on: {demo: {condition: service_healthy}}
+    command: tunnel --no-autoupdate --url http://demo:8501
+
+  named-tunnel:
+    <<: *common
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: [named]
+    networks: [outside]
+    mem_limit: 128m
+    depends_on: {demo: {condition: service_healthy}}
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
+networks:
+  inside:
+  outside:

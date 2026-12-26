@@ -1,0 +1,55 @@
+# Builds the containers on the same processor type as the server and checks that they
+# start and can reach each other. It holds no secrets and deploys nothing.
+name: containers
+
+on:
+  pull_request:
+    paths:
+      - compose*.yaml
+      - deploy.env.example
+      - .dockerignore
+      - .github/workflows/containers.yml
+      - apps/**
+      - src/**
+      - data/retrieval/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: containers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: compose.yaml:compose.ci.yaml
+      COMPOSE_ENV_FILES: deploy.env.example
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose up --detach --build --wait --wait-timeout 180
+      - name: The page reaches the API, and the API is ready
+        run: |
+          docker compose exec -T demo python - <<'PY'
+          import json, os, urllib.error, urllib.request as u
+          url = os.environ["SERVICE_URL"]
+          health = json.load(u.urlopen(url + "/healthz", timeout=10))
+          print(health)
+          assert health["status"] == "ok" and health["n_databases"] == 23
+          try:
+              u.urlopen(u.Request(url + "/query", data=b'{"question": "q"}', headers={"content-type": "application/json"}))
+              raise SystemExit("a request without the key was accepted")
+          except urllib.error.HTTPError as exc:
+              assert exc.code == 401, exc.code
+          PY
+      - name: No port is open, and no secret file is in the image
+        run: |
+          test -z "$(docker compose ps --format '{{range .Publishers}}{{if .PublishedPort}}{{.PublishedPort}} {{end}}{{end}}' | tr -d '[:space:]')"
+          docker compose exec -T api sh -c '! find /app -name "*.env" | grep .'
+      - run: docker stats --no-stream && docker images
+      - if: failure()
+        run: docker compose logs --tail 100

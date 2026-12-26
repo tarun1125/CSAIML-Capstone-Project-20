@@ -33,7 +33,7 @@ import os
 import threading
 import time
 import uuid
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -75,6 +75,30 @@ class FixedWindowLimiter:
             return False
 
 
+class RecentAnswers:
+    """Good answers from this process, so a repeated question costs no model quota.
+    The sample databases do not change, so an answer stays right."""
+
+    def __init__(self, size: int = 500):
+        self.size, self._kept, self._lock = size, OrderedDict(), threading.Lock()
+
+    @staticmethod
+    def _key(question: str, execute: bool):
+        return " ".join(question.split()), execute  # capitals stay: they can matter in names
+
+    def get(self, question: str, execute: bool):
+        with self._lock:
+            return self._kept.get(self._key(question, execute))
+
+    def keep(self, question: str, execute: bool, answer: dict):
+        if not answer["safe"] or answer["error"]:
+            return  # asking again may go better
+        with self._lock:
+            self._kept[self._key(question, execute)] = answer
+            if len(self._kept) > self.size:
+                self._kept.popitem(last=False)
+
+
 def _tracer():
     """App Insights tracing when a connection string is present; otherwise none."""
     if not os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
@@ -102,6 +126,7 @@ def create_app(pipeline=None, env: dict | None = None) -> FastAPI:
     limiter = FixedWindowLimiter(int(env.get("RATE_LIMIT_PER_MIN", "10")))
     daily = FixedWindowLimiter(int(env.get("DAILY_LIMIT", "80")), window_s=24 * 60 * 60)
     ip_header = env.get("CLIENT_IP_HEADER")
+    recent = RecentAnswers()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -137,12 +162,16 @@ def create_app(pipeline=None, env: dict | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=f"question longer than {max_chars} characters")
         if not limiter.allow(client_ip(request, ip_header)):
             raise HTTPException(status_code=429, detail="rate limit exceeded")
-        if not daily.allow("everyone"):
-            raise HTTPException(status_code=429, detail="the daily limit for this demo is used up; "
-                                                        "try again tomorrow")
 
         request_id = uuid.uuid4().hex[:12]
         qhash = hashlib.sha256(body.question.encode("utf-8")).hexdigest()[:16]
+        saved = recent.get(body.question, body.execute)
+        if saved:
+            log.info("request=%s q_sha256=%s saved answer", request_id, qhash)
+            return {"request_id": request_id, "question_sha256": qhash, **saved, "cached": True}
+        if not daily.allow("everyone"):
+            raise HTTPException(status_code=429, detail="the daily limit for this demo is used up; "
+                                                        "try again tomorrow")
         try:
             ans = app.state.pipeline.answer(body.question, execute=body.execute)
         except ModelsUnavailable as exc:
@@ -152,7 +181,8 @@ def create_app(pipeline=None, env: dict | None = None) -> FastAPI:
         log.info("request=%s q_sha256=%s db=%s safe=%s rows=%s error=%s latency_ms=%s",
                  request_id, qhash, ans.database, ans.safe, ans.row_count,
                  bool(ans.error), ans.latency_ms)
-        return {"request_id": request_id, "question_sha256": qhash, **ans.__dict__}
+        recent.keep(body.question, body.execute, ans.__dict__)
+        return {"request_id": request_id, "question_sha256": qhash, **ans.__dict__, "cached": False}
 
     return app
 

@@ -1,0 +1,11 @@
+# Used only by .github/workflows/containers.yml: an empty local database instead of Atlas.
+services:
+  mongo:
+    image: mongo:8
+    networks: [inside]
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, "db.runCommand('ping').ok"]
+      interval: 5s
+      retries: 20
+  api:
+    depends_on: {mongo: {condition: service_healthy}}

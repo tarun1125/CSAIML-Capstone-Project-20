@@ -45,6 +45,7 @@ Run it before every commit. Every pull request runs the same command (`.github/w
 | Demo, live tab | same | MLX; Atlas only if you tick the box (`apps/demo/README.md:46-65`) |
 | API service | `SERVICE_API_KEY=… uvicorn --app-dir apps service.app:app` | A model, Atlas, and Azure Search unless `RETRIEVER=faiss` (`apps/service/pipeline.py:211-241`). The model is Azure OpenAI, or Groq/Gemini with `GENERATOR=hosted` (`apps/service/app.py`). The Azure side was deleted (`docs/AZURE-PLAN.md:613-614`) |
 | Demo, "RAG on Azure" tab | same | Its service is gone, but pressing Ask still runs the local model; Atlas only if you tick the box (`apps/demo/app.py:235-236`, `:279-281`) |
+| Public page and service together | `docker compose --env-file deploy.env --profile quick up -d --build` | Docker, and a `deploy.env` filled in from `deploy.env.example` (`compose.yaml`) |
 | Audit the scorer | `python -m nl2mongo.evaluation.audit_false_positives --csv <new file>` | nothing else |
 
 ## Before you run an experiment script

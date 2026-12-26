@@ -18,7 +18,7 @@ import pytest
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from service.app import FixedWindowLimiter, create_app  # noqa: E402
+from service.app import FixedWindowLimiter, RecentAnswers, create_app  # noqa: E402
 from service.pipeline import RagPipeline, take_rows  # noqa: E402
 from nl2mongo.paths import RETRIEVAL, result_file  # noqa: E402
 
@@ -244,8 +244,42 @@ def test_rate_limit(client):
 def codes_for(env, headers):
     app = create_app(pipeline=make_pipeline([0], "db.x.count_documents({})"), env={"SERVICE_API_KEY": "k", **env})
     with TestClient(app) as c:
-        return [c.post("/query", json={"question": "q"}, headers={"x-api-key": "k", **h}).status_code
-                for h in headers]
+        return [c.post("/query", json={"question": f"q{i}"}, headers={"x-api-key": "k", **h}).status_code
+                for i, h in enumerate(headers)]
+
+
+def answers_for(query, questions, **env):
+    """What the service returns, and how often the model was asked."""
+    asked = []
+    app = create_app(pipeline=make_pipeline([0], query, capture=asked), env={"SERVICE_API_KEY": "k", **env})
+    with TestClient(app) as c:
+        return [c.post("/query", json=q, headers={"x-api-key": "k"}) for q in questions], len(asked)
+
+
+def test_a_repeated_question_costs_no_quota():
+    replies, asked = answers_for("db.x.find({})", [{"question": "How many?"}, {"question": " How  many? "}],
+                                 DAILY_LIMIT="1")
+    first, second = (r.json() for r in replies)
+    assert asked == 1 and (first["cached"], second["cached"]) == (False, True)
+    assert second["rows"] == first["rows"] and second["request_id"] != first["request_id"]
+
+
+def test_only_the_same_question_and_good_answers_are_reused():
+    questions = [{"question": "who is Ann"}, {"question": "who is ann"}, {"question": "who is Ann", "execute": False}]
+    assert answers_for("db.x.find({})", questions)[1] == 3
+    assert answers_for("db.x.drop()", [{"question": "q"}] * 2)[1] == 2
+
+
+def test_repeats_still_count_for_the_visitor_limit():
+    replies, _ = answers_for("db.x.find({})", [{"question": "q"}] * 3, RATE_LIMIT_PER_MIN="2")
+    assert [r.status_code for r in replies] == [200, 200, 429]
+
+
+def test_recent_answers_stay_few():
+    recent = RecentAnswers(size=2)
+    for q in "abc":
+        recent.keep(q, True, {"safe": True, "error": None})
+    assert recent.get("a", True) is None and recent.get("c", True)
 
 
 def test_a_made_up_address_does_not_avoid_the_rate_limit():

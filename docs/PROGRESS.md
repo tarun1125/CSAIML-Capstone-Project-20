@@ -11,8 +11,7 @@ Tick a box only when its "Done when" is true. **You** = Tarun, **Claude** = done
 | Service without Azure | **Ready to package** | Started from only the files the container would hold, with FAISS search and Groq/Gemini settings, on this Mac. Model and database were fakes. Start 2.3 s, peak memory 546 MB |
 | Groq/Gemini client | **Built, never called for real** | Tests use fake replies. Keys are saved in GitHub, accuracy unknown |
 | Pull requests | **Merged** | PR 26 (practice questions) and PR 27 (Groq/Gemini client) |
-| Container image | **Untested on the VM's processor** | A `Dockerfile` exists for the service only. Docker is not installed on this Mac |
-| Demo container, `compose.yaml` | **Missing** | |
+| Containers, `compose.yaml` | **Written** | `.github/workflows/containers.yml` builds and starts them on an Arm machine for every change. Not yet run on the real server |
 | Langfuse, Grafana | **Missing** | The service can only trace to Azure today |
 | Deploy workflow | **Missing** | Only the Groq and Gemini keys are saved in GitHub; the other secrets are still needed |
 | VM, domain, read-only database login | **Not confirmed** | Only you can see these accounts |
@@ -64,8 +63,9 @@ The 240 practice questions are the validation set. The 304 test questions are on
 ### 3. Package it (Claude, first build on the VM)
 
 - [ ] Build the service image on the VM's Arm processor. Done when `/healthz` answers there.
-- [ ] Demo container without the Mac-only tabs or the admin login, with a public notice about what is stored and sent.
-- [ ] `compose.yaml`: service, demo, tunnel, monitoring. No public ports, memory limits, automatic restart.
+- [x] Public page (`apps/demo/public.py`) without the Mac-only tabs or the admin login, with a notice about what is sent.
+- [x] `compose.yaml`: service, page, tunnel. No public ports, memory limits, automatic restart. Monitoring is added in step 4.
+- [x] Reuse the answer when a question is repeated, so it costs no quota.
 - [ ] Try the fine-tuned model in its own container. Done when seconds per answer are measured.
 
 ### 4. See what it is doing (Claude)
@@ -94,6 +94,7 @@ The 240 practice questions are the validation set. The 304 test questions are on
 
 ## Log
 
+- **2026-12-26:** Containers written. Groq's rules forbid using several accounts to get past a limit, so only one Groq key is used. On the first 105 practice questions Groq got 79 right and the small Qwen model 49.
 - **2026-12-26:** Groq answered 5 of 5 practice questions; the full run is started. `gemini-3.8-flash` gave no answer in 10 tries, so two other Gemini models are added to the test. Safety fixes written.
 - **2026-12-26:** readiness checked, this file created. PR 26 and PR 27 merged, keys saved in GitHub, comparison workflow written.
 - **2026-12-25:** practice questions (PR 26) and Groq/Gemini client (PR 27) opened.
