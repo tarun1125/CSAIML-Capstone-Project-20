@@ -1,9 +1,13 @@
-# Asks one hosted model the 240 practice questions. Started by hand only, because it
-# holds model keys and uses up a free daily limit. Run it again to continue: it picks
-# up the answers saved by the last run. It cannot change the code and deploys nothing.
+# Asks a hosted model the 240 practice questions. It runs by hand, or every 6 hours for
+# the two candidates, so it continues by itself when a free limit frees up. Each run
+# picks up the answers saved by the last one, and asks nothing once all 240 are done.
+# It never runs on pull requests, cannot change the code and deploys nothing.
+# Remove the schedule when the comparison is finished.
 name: compare-models
 
 on:
+  schedule:
+    - cron: "23 1,7,13,19 * * *" # UTC
   workflow_dispatch:
     inputs:
       model:
@@ -22,11 +26,17 @@ permissions:
   contents: read
   actions: read # to fetch the last run's answers
 
-concurrency:
-  group: compare-${{ inputs.model }}
-
 jobs:
   ask:
+    strategy:
+      fail-fast: false # one model being down must not stop the other
+      matrix:
+        model: >-
+          ${{ github.event_name == 'schedule'
+          && fromJSON('["groq:openai/gpt-oss-120b", "gemini:gemini-3.5-flash-lite"]')
+          || fromJSON(format('["{0}"]', inputs.model)) }}
+    concurrency:
+      group: compare-${{ matrix.model }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -43,7 +53,7 @@ jobs:
           python -m pip install --require-hashes --only-binary :all: -r requirements-verify.txt
       - name: Name this model's saved answers
         env:
-          MODEL: ${{ inputs.model }}
+          MODEL: ${{ matrix.model }}
         run: |
           # One name per model, so two models never overwrite each other's answers.
           case "$MODEL" in
@@ -69,11 +79,11 @@ jobs:
         timeout-minutes: 160 # leaves time to save
         env:
           PYTHONPATH: src
-          MODEL: ${{ inputs.model }}
-          LIMIT: ${{ inputs.limit }}
+          MODEL: ${{ matrix.model }}
+          LIMIT: ${{ inputs.limit || 60 }} # 60 at a time on the schedule
           # Each run gets only the key it needs.
-          GROQ_API_KEY: ${{ startsWith(inputs.model, 'groq:') && secrets.GROQ_API_KEY1 || '' }}
-          GEMINI_API_KEY: ${{ startsWith(inputs.model, 'gemini:') && secrets.GEMINI_API_KEY || '' }}
+          GROQ_API_KEY: ${{ startsWith(matrix.model, 'groq:') && secrets.GROQ_API_KEY1 || '' }}
+          GEMINI_API_KEY: ${{ startsWith(matrix.model, 'gemini:') && secrets.GEMINI_API_KEY || '' }}
         run: python -m nl2mongo.rag.practice_hosted "$MODEL" --limit "$LIMIT"
       - name: Save the answers
         if: always()
