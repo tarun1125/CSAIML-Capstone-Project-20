@@ -11,6 +11,8 @@ on:
         options:
           - groq:openai/gpt-oss-120b
           - gemini:gemini-3.8-flash
+          - gemini:gemini-3.6-flash
+          - gemini:gemini-3.5-flash-lite
       limit:
         description: New questions to ask in this run
         type: number
@@ -27,8 +29,6 @@ jobs:
   ask:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-    env:
-      SAVED: ${{ startsWith(inputs.model, 'groq:') && 'practice-groq' || 'practice-gemini' }}
     steps:
       # Actions are pinned to exact commits, so a moved tag cannot change them.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,6 +41,16 @@ jobs:
           cache-dependency-path: requirements-verify.txt
       - run: |
           python -m pip install --require-hashes --only-binary :all: -r requirements-verify.txt
+      - name: Name this model's saved answers
+        env:
+          MODEL: ${{ inputs.model }}
+        run: |
+          # One name per model, so two models never overwrite each other's answers.
+          case "$MODEL" in
+            groq:openai/gpt-oss-120b) saved=practice-groq ;; # its first runs used this name
+            *) saved="practice-${MODEL//[^a-z0-9.]/-}" ;;
+          esac
+          echo "SAVED=$saved" >> "$GITHUB_ENV"
       - name: Fetch the answers saved so far
         env:
           GH_TOKEN: ${{ github.token }}
