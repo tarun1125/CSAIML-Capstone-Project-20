@@ -1,0 +1,965 @@
+{
+  "seed": 20261225,
+  "practice": [
+    {
+      "id": "nw-e4",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "car-e9",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "wl-e6",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-car_1-40",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-dog_kennels-11",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "wl-h3",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-network_1-3",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "cs-e3",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-dog_kennels-8",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-concert_singer-11",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "wl-e2",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "pt-m3",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-car_1-30",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-network_1-8",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "wl-m5",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "pt-h2",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-car_1-42",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "cs-m6",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-pets_1-7",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "cs-h2",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "pt-e2",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-world_1-63",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-car_1-10",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "nw-e6",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "wl-m3",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-hr_1-1",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-store_1-55",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-store_1-11",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-hr_1-14",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-bike_1-44",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-bike_1-29",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-apartment_rentals-2",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-65",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-28",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-79",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-dog_kennels-60",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-52",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-bike_1-15",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-41",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-apartment_rentals-30",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-24",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-hr_1-28",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-4",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-dog_kennels-46",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-car_1-77",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-world_1-84",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-33",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-37",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-10",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-hr_1-27",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-dog_kennels-27",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-flight_2-8",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-6",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-13",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-bike_1-5",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-flight_2-6",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-44",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-bike_1-102",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-baseball_1-34",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-132",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-121",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_3-14",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-inn_1-31",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-formula_1-31",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-hr_1-110",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-apartment_rentals-70",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-store_1-81",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-150",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-149",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-sakila_1-10",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-sakila_1-5",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-wine_1-1",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-chinook_1-24",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-164",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-chinook_1-3",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-bike_1-69",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-apartment_rentals-80",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-wine_1-8",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-baseball_1-32",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-store_1-92",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-wta_1-3",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-97",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-concert_singer-51",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-141",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_3-16",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-hr_1-108",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-inn_1-15",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-hr_1-105",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-store_1-80",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-store_1-85",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-bike_1-63",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-formula_1-27",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-flight_4-41",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-baseball_1-38",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-world_1-122",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_3-35",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-dog_kennels-61",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-flight_2-41",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-flight_4-30",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-112",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-135",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-wine_1-38",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_1-94",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-bike_1-96",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-csu_1-5",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-sakila_1-1",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-hr_1-75",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-flight_4-20",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-hr_1-93",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-store_1-86",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-apartment_rentals-58",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-wta_1-23",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-formula_1-8",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-apartment_rentals-73",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-store_1-100",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-152",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-inn_1-6",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-car_1-107",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-chinook_1-30",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-126",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-csu_1-24",
+      "finetuned_can_be_judged": true
+    },
+    {
+      "id": "spider-college_2-39",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-147",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-112",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-108",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-96",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-54",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-36",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-71",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-53",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-store_1-63",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-bike_1-85",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-hr_1-52",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-57",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-125",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-store_1-56",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-bike_1-74",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-hr_1-33",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-car_1-4",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-119",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-world_1-93",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-70",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-apartment_rentals-77",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-store_1-27",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-bike_1-21",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-hr_1-96",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-car_1-9",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-113",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-world_1-55",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-142",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-apartment_rentals-7",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-store_1-36",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-bike_1-73",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-hr_1-41",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-dog_kennels-56",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-car_1-24",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-107",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-world_1-38",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-1",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-apartment_rentals-72",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-store_1-13",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-concert_singer-10",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-bike_1-62",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-hr_1-2",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "dk-m2",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "car-m2",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-129",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-world_1-14",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-48",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-apartment_rentals-75",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-store_1-97",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-baseball_1-33",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-chinook_1-19",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-flight_4-7",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-wine_1-26",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-concert_singer-13",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-bike_1-16",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-flight_2-4",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-hr_1-79",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-network_1-5",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "pt-e4",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-dog_kennels-75",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-car_1-110",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-wta_1-21",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-76",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-world_1-51",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_3-30",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-167",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-apartment_rentals-62",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-store_1-62",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-inn_1-2",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-sakila_1-41",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-baseball_1-15",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-chinook_1-41",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-flight_4-9",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-wine_1-23",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-concert_singer-31",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-bike_1-95",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-csu_1-33",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-flight_2-12",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-hr_1-31",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-formula_1-26",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-network_1-27",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "pt-e1",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-dog_kennels-78",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-car_1-47",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-wta_1-24",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-98",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "wl-h1",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_3-18",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-94",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-apartment_rentals-37",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-store_1-8",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-inn_1-14",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-sakila_1-15",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-baseball_1-27",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-chinook_1-18",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-flight_4-21",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-wine_1-31",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-concert_singer-33",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-bike_1-88",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-csu_1-9",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-flight_2-35",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-hr_1-20",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-formula_1-24",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "nw-m1",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-pets_1-2",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-dog_kennels-37",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-car_1-22",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-wta_1-19",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_1-59",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "wl-m4",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_3-6",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-college_2-131",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-apartment_rentals-65",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-store_1-104",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-inn_1-12",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-sakila_1-22",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-baseball_1-30",
+      "finetuned_can_be_judged": false
+    },
+    {
+      "id": "spider-chinook_1-42",
+      "finetuned_can_be_judged": false
+    }
+  ]
+}
