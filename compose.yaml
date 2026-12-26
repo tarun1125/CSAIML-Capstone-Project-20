@@ -31,6 +31,13 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       RETRIEVER: faiss
       DAILY_LIMIT: ${DAILY_LIMIT:-80}
+      MONITORING_ENV: server
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-}
+      LANGFUSE_PROJECT_ID: ${LANGFUSE_PROJECT_ID:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      GRAFANA_OTLP_ENDPOINT: ${GRAFANA_OTLP_ENDPOINT:-}
+      GRAFANA_INSTANCE_ID: ${GRAFANA_INSTANCE_ID:-}
+      GRAFANA_TOKEN: ${GRAFANA_TOKEN:-}
       # Safe to believe: only the demo page can reach this service.
       CLIENT_IP_HEADER: x-visitor-ip
     healthcheck:

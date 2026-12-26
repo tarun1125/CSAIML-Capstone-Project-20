@@ -21,10 +21,12 @@
 #                          The count starts again when the service restarts
 #   CLIENT_IP_HEADER       header holding the caller's address, set by the proxy in front, e.g.
 #                          cf-connecting-ip behind Cloudflare. Unset: the connecting address
-#   APPLICATIONINSIGHTS_CONNECTION_STRING   optional; enables per-stage traces
+#   LANGFUSE_* / GRAFANA_*  optional monitoring, see monitoring.py
+#   MONITORING_ENV         local (default) | server: a label in both tools
 #
 # Logging convention of this repo: never the raw question or prompt -- a
 # sha256 prefix identifies a request across logs without storing its text.
+# Langfuse, when it is set up, does get the question: that is its purpose.
 
 import hashlib
 import hmac
@@ -40,6 +42,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from nl2mongo.rag.hosted_client import ModelsUnavailable
+from service.monitoring import Monitoring
 
 log = logging.getLogger("service")
 
@@ -74,6 +77,11 @@ class FixedWindowLimiter:
                 return True
             return False
 
+    def used(self, key: str) -> int:
+        with self._lock:
+            start, n = self._counts[key]
+            return n if self.clock() - start < self.window_s else 0
+
 
 class RecentAnswers:
     """Good answers from this process, so a repeated question costs no model quota.
@@ -99,17 +107,6 @@ class RecentAnswers:
                 self._kept.popitem(last=False)
 
 
-def _tracer():
-    """App Insights tracing when a connection string is present; otherwise none."""
-    if not os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
-        return None
-    from azure.monitor.opentelemetry import configure_azure_monitor  # noqa: PLC0415
-    from opentelemetry import trace  # noqa: PLC0415
-
-    configure_azure_monitor()
-    return trace.get_tracer("capstone-rag")
-
-
 def client_ip(request: Request, header: str | None) -> str:
     """The caller's address. Only the configured header is believed: a caller can
     send any other one, such as X-Forwarded-For, and pretend to be many people."""
@@ -128,15 +125,28 @@ def create_app(pipeline=None, env: dict | None = None) -> FastAPI:
     ip_header = env.get("CLIENT_IP_HEADER")
     recent = RecentAnswers()
 
+    def database_up() -> bool | None:
+        mongo = getattr(app.state.pipeline, "mongo", None)
+        if mongo is None:
+            return None  # still starting
+        try:
+            mongo.admin.command("ping")
+            return True
+        except Exception:  # noqa: BLE001 -- any failure means the same here
+            return False
+
+    monitoring = Monitoring(env, lambda: daily.used("everyone"), daily.limit, database_up)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if app.state.pipeline is None:
             from service.pipeline import build_pipeline_from_env  # noqa: PLC0415
 
             t0 = time.perf_counter()
-            app.state.pipeline = build_pipeline_from_env(env, tracer=_tracer())
+            app.state.pipeline = build_pipeline_from_env(env)
             log.info("pipeline ready in %.1fs", time.perf_counter() - t0)
         yield
+        monitoring.close()
 
     app = FastAPI(title="Capstone NL-to-PyMongo RAG", lifespan=lifespan)
     app.state.pipeline = pipeline
@@ -161,6 +171,7 @@ def create_app(pipeline=None, env: dict | None = None) -> FastAPI:
         if len(body.question) > max_chars:
             raise HTTPException(status_code=400, detail=f"question longer than {max_chars} characters")
         if not limiter.allow(client_ip(request, ip_header)):
+            monitoring.count("visitor_limit")
             raise HTTPException(status_code=429, detail="rate limit exceeded")
 
         request_id = uuid.uuid4().hex[:12]
@@ -168,19 +179,27 @@ def create_app(pipeline=None, env: dict | None = None) -> FastAPI:
         saved = recent.get(body.question, body.execute)
         if saved:
             log.info("request=%s q_sha256=%s saved answer", request_id, qhash)
+            monitoring.count("saved_answer", saved["model"])
             return {"request_id": request_id, "question_sha256": qhash, **saved, "cached": True}
         if not daily.allow("everyone"):
+            monitoring.count("daily_limit")
             raise HTTPException(status_code=429, detail="the daily limit for this demo is used up; "
                                                         "try again tomorrow")
         try:
             ans = app.state.pipeline.answer(body.question, execute=body.execute)
         except ModelsUnavailable as exc:
             log.warning("request=%s q_sha256=%s no model available", request_id, qhash)
+            monitoring.failed(request_id, body.question, "no_model")
             raise HTTPException(status_code=503, detail="the free model quota is used up or the model is down; "
                                                         "try again later") from exc
+        except Exception as exc:
+            log.error("request=%s q_sha256=%s failed: %s", request_id, qhash, type(exc).__name__)
+            monitoring.failed(request_id, body.question, "service_error")
+            raise
         log.info("request=%s q_sha256=%s db=%s safe=%s rows=%s error=%s latency_ms=%s",
                  request_id, qhash, ans.database, ans.safe, ans.row_count,
                  bool(ans.error), ans.latency_ms)
+        monitoring.answered(request_id, body.question, ans)
         recent.keep(body.question, body.execute, ans.__dict__)
         return {"request_id": request_id, "question_sha256": qhash, **ans.__dict__, "cached": False}
 

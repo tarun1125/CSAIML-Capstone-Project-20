@@ -59,7 +59,8 @@ def show_answer(answer: dict):
 
 def ask_tab():
     st.info("Your question is sent to Groq or, as a backup, to Google Gemini, together with example questions and "
-            "field names. Google may use it to improve its products. Do not type anything private. "
+            "field names. Google may use it to improve its products. We also keep the question and the query in "
+            "Langfuse, a monitoring service. Do not type anything private. "
             "The answer is written by AI and can be wrong.")
     with st.form("ask"):
         question = st.text_input("Question", max_chars=MAX_QUESTION_CHARS,
